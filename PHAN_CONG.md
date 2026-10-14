@@ -158,7 +158,7 @@ Ký hiệu: **[NT]** nhóm trưởng · **[TV]** thành viên · **DoD** = đi�
 - **Lưu ý:** không chỉnh tay kết quả. NT chấm bằng script tự động (recall nội dung, tỉ lệ rác).
 
 #### [NT] (để TV biết phụ thuộc)
-**⏰ DL của NT:** repo + schema + quyền truy cập: 15/10 · gửi câu hỏi BTC: 15/10 · bộ chuẩn 42 trang: ✅ xong 14/10 · đặc tả làm sạch v1 + danh sách domain: ✅ xong 14/10 (v1.3) · bộ chấm offline: ✅ xong 14/10
+**⏰ DL của NT:** repo + schema + quyền truy cập: 15/10 · gửi câu hỏi BTC: 15/10 · bộ chuẩn 42 trang: ✅ xong 14/10 · đặc tả làm sạch v1 + danh sách domain: ✅ xong 14/10 (v1.4) · bộ chấm offline: ✅ xong 14/10
 - Tạo repo, schema, tài khoản HF/RunPod; hỏi BTC các câu hỏi mở (cách tokenize khi chấm, kiểu `doc_id`, mốc thời gian, domain bị chặn).
 - ✅ **Bộ chuẩn 42 trang** + script chấm bộ trích (`eval/score_extraction.py`).
 - Viết bộ chấm offline giống luật BTC; khung dev set.
@@ -177,7 +177,7 @@ Yêu cầu kỹ thuật:
 - User-Agent rõ ràng, nhất quán. Gặp 429 thì tự giảm tốc domain đó.
 - **Chạy tiếp được** sau khi dừng: dựa vào `crawl_status`, chỉ lấy URL `pending` hoặc lỗi tạm thời.
 - **PubMed (240.000 URL) không crawl HTML** (trang trả 203 đòi cookie/JS): lấy qua **Europe PMC REST API** theo PMID, mỗi request tới 1.000 PMID. NCBI E-utilities đang chặn IP mạng nhà NT nên chỉ là dự phòng (chạy từ máy khác IP). Định dạng văn bản và cách đối chiếu theo đặc tả mục 5.1. **DL lấy xong toàn bộ PubMed: 19/10.**
-- **Domain chặn truy cập** (đặc tả mục 5.7): laodong cần đặt cookie `D1N`; vov.vn cần trình duyệt; **familydoctor.com.cn chỉ vào được khi bật Cloudflare WARP (1.1.1.1)** hoặc từ máy cloud; **120ask.com (98.160 URL) chỉ vào được từ IP Nhật/Mỹ/châu Âu** → chạy riêng trên máy cloud (NT cấp); **zysjonline.com: NT tự xử lý, TV không crawl.** Kiểm tra lại trong T0.2 và báo NT; không tự dùng dịch vụ vượt chặn.
+- **Domain chặn truy cập** (đặc tả mục 5.7): laodong cần đặt cookie `D1N`; vov.vn cần trình duyệt; **familydoctor.com.cn chỉ vào được khi bật Cloudflare WARP (1.1.1.1)** hoặc từ máy cloud; **120ask.com (98.160 URL) chỉ vào được từ IP Nhật/Mỹ/châu Âu** → chạy riêng trên máy cloud (NT cấp); **zysjonline.com: NT đã làm xong từ bản dữ liệu chính thức của site** → file `docs/docs_zysjonline.parquet` (NT gửi), TV **bỏ domain này khỏi danh sách crawl** và gộp file đó khi đẩy `docs/` lên HF. Kiểm tra lại trong T0.2 và báo NT; không tự dùng dịch vụ vượt chặn.
 - **Thứ tự ưu tiên** cho phần crawl HTML: theo wave trong đặc tả mục 6 (top 20 domain trước), VI và ZH xen kẽ theo số URL.
 - Lưu **bytes gốc**; ghi nhận `content_type` và encoding từ header/meta.
 - Nội dung không phải HTML (PDF…): **lưu lại, đánh dấu `non_html`**, chưa xử lý; NT quyết định sau.
