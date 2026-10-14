@@ -270,7 +270,8 @@ Yêu cầu kỹ thuật:
 - **DoD:** báo cáo độ phủ cuối cùng theo ngôn ngữ; danh sách URL không thể lấy được và lý do.
 
 #### [TV] T3.2 – Thu thập nguyên liệu dữ liệu ngoài (chỉ thu thập, NT quyết định cách dùng)
-**⏰ DL: 23:59 26/10 (T2)**
+**✅ NT đã làm xong ngày 14/10, TV không cần làm.** Kết quả ở `D:\r2ai_data\external\icd10\icd10_trilingual.parquet` (ICD-10 ba ngôn ngữ) và `D:\r2ai_data\external\terms\wikidata_terms.parquet` (thuật ngữ y khoa vi/en/zh); script trong `terms/`, nguồn trong `docs/data_sources.md`. Yêu cầu ban đầu giữ lại dưới đây để tham chiếu.
+**⏰ DL ban đầu: 23:59 26/10 (T2)**
 - Bảng mã **ICD-10** (tên bệnh) bản **tiếng Việt, tiếng Anh, tiếng Trung**, kèm mã và nhóm chương. Ghi nguồn và license.
 - Danh sách từ đồng nghĩa phổ biến (ví dụ "tiểu đường" / "đái tháo đường") nếu tìm được nguồn mở.
 - **DoD:** file sạch dạng bảng (CSV/Parquet: `code, chapter, name_vi, name_en, name_zh, source`) + ghi nguồn trong `docs/data_sources.md`.
