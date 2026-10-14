@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.2
+# Đặc tả làm sạch và trích xuất – v1.3
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
@@ -121,7 +121,7 @@ Ghi chú: các nhận định về cấu trúc trang dưới đây là **giả t
 | `vov.vn` | nhỏ | HTTP 403 với request thường | Chrome headless lấy được |
 | `120ask.com` | **98.160** | Từ Việt Nam: 521 (nginx của site) hoặc quá thời gian chờ, kể cả trang chủ và cả khi bật WARP. Đo bằng check-host.net: **Nhật, Mỹ, Đức, Hồng Kông trả 200**; Singapore 521; Ấn Độ timeout | Cần **IP lối ra ở Nhật/Mỹ/châu Âu**: chạy crawler 120ask trên một máy cloud (ví dụ pod CPU RunPod ở Mỹ/châu Âu) hoặc qua VPN có server Nhật/Mỹ. WARP **không** giúp được |
 | `familydoctor.com.cn` | **26.819** | 403 WAF Alibaba với **IP nhà NT**, nhưng check-host trả 200 từ mọi nước (kể cả TP.HCM) | **Bật Cloudflare WARP (1.1.1.1) là vào được** (đã thử 14/10, ra đúng bài). Hoặc chạy từ máy cloud |
-| `zysjonline.com` | 6.591 | Cloudflare challenge (403 "Just a moment") từ **mọi** nước, kể cả qua WARP; Chrome headless không qua | Chỉ trình duyệt thật mới qua được. **NT quyết định** có làm không (chỉ 0,5% URL) |
+| `zysjonline.com` | 6.591 | Cloudflare "managed challenge" (Turnstile) chặn mọi chương trình tự động ở **mọi** nước: requests, Chrome headless (kể cả đổi User-Agent), WARP. **Cửa sổ Chrome thật điều khiển qua DevTools thì qua**: trang đầu khoảng 5 giây, các trang sau khoảng 1 giây nhờ cookie. **Site có bản dữ liệu chính thức** ở link "网站数据下载" (`/download/`): `zysj-data.zip` 249MB, 4 bảng SQL (`zysjllsj` nội dung sách, `zysjcell` danh mục sách, `zysjyj` phương thuốc, `zysjzhsj` bài tổng hợp), đã tải về `D:\r2ai_data\external\zysjonline\` | **NT tự xử lý**, TV không crawl domain này. Ưu tiên bản dữ liệu chính thức (NT đang kiểm tra ánh xạ URL); dự phòng là crawl bằng một cửa sổ Chrome thật, nghỉ 2 giây/trang (khoảng 5–6 tiếng) |
 
 - 120ask và familydoctor cộng lại khoảng **125.000 URL, tức khoảng 52% phần tiếng Trung**; đã có đường lấy cho cả hai. TV kiểm tra lại trong T0.2 và báo NT. **Không** dùng dịch vụ vượt captcha trả phí hoặc cách vượt chặn trái điều khoản trang khi chưa có NT duyệt.
 - **IP nhà NT (VNPT) đang bị một số nơi gắn cờ** (NCBI, WAF của familydoctor), có thể do IP dùng chung của nhà mạng. Nếu domain nào báo 403 bất thường, thử lại khi bật WARP trước khi kết luận là bị chặn.
@@ -159,7 +159,7 @@ Không xóa bản ghi lỗi: mọi `id` vẫn có một dòng trong `docs/` (tex
 
 ## 9. Kiểm soát chất lượng
 
-Theo `PHAN_CONG.md` mục 8: bộ chuẩn **41 trang** (`D:\r2ai_data\gold\`, **đã xong 14/10**: 18 VI, 15 ZH, 8 PubMed; trang 120ask và zysjonline chưa lấy được nên có trang thay; trang familydoctor lấy qua WARP), script `eval/score_extraction.py`, bảng chỉ số tổng, duyệt theo domain, cổng duyệt.
+Theo `PHAN_CONG.md` mục 8: bộ chuẩn **42 trang** (`D:\r2ai_data\gold\`, **đã xong 14/10**: 18 VI, 16 ZH, 8 PubMed; trang 120ask chưa lấy được nên có trang thay; familydoctor lấy qua WARP; zysjonline lấy bằng cửa sổ Chrome thật), script `eval/score_extraction.py`, bảng chỉ số tổng, duyệt theo domain, cổng duyệt.
 
 - HTML thô của 40 trang nằm ở `D:\r2ai_data\gold\html\<id>.html` (kèm `<id>.meta.json`). **Chạy bộ trích trên chính các file này** để mọi bộ trích được so trên cùng một bản HTML.
 - Bộ chuẩn được dựng **không qua bộ trích nào**: `eval/gold_tools.py dump` tách trang thành mọi khối chữ có đánh số, người duyệt chọn khoảng khối ở `selection.json`, rồi `write` chép nguyên văn ra `<id>.txt`. Lý do: nếu dựng bằng trafilatura thì sẽ chấm trafilatura bằng chính đầu ra của nó.
@@ -182,3 +182,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1 (14/10/2026): bản đầu tiên, dựa trên phân tích file HF và hướng dẫn Mentor Day 2.
 - v1.1 (14/10/2026): PubMed chuyển sang Europe PMC (NCBI chặn IP), quy định định dạng PubMed giống trang; thêm mục 5.7 về các trang chặn truy cập; bộ chuẩn 40 trang đã xong; thêm câu hỏi BTC số 4.
 - v1.2 (14/10/2026): chốt dùng bản 1.220.598 URL; kết quả thử WARP và đo từ nhiều nước (familydoctor và NCBI vào được qua WARP; 120ask cần IP Nhật/Mỹ/châu Âu); bộ chuẩn thêm trang familydoctor (41 trang).
+- v1.3 (14/10/2026): zysjonline qua được bằng cửa sổ Chrome thật và có bản dữ liệu chính thức của site; NT tự xử lý domain này; bộ chuẩn thêm trang zysjonline (42 trang).

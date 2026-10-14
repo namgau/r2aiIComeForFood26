@@ -151,16 +151,16 @@ Ký hiệu: **[NT]** nhóm trưởng · **[TV]** thành viên · **DoD** = đi�
 
 #### [TV] T0.3 – Chạy các bộ trích xuất trên bộ chuẩn của NT
 **⏰ DL: 23:59 16/10 (T6)** – NT chấm và chọn bộ trích trước trưa 17/10
-- NT đã dựng xong **bộ chuẩn (gold set) 41 trang** (xem mục 8). TV **không cần tự chấm**, chỉ cần:
-  - Chạy ít nhất 2 bộ trích (**trafilatura** chế độ giữ cấu trúc, và **resiliparse**; nếu kịp thì thêm một bộ `selectolax`/`BeautifulSoup` đơn giản) trên đúng 41 trang đó, từ **HTML thô** NT gửi trong file `gold_html.zip` (`html/<id>.html` + `html/<id>.meta.json` + `manifest.csv`; mã hóa ký tự xem `content_type` trong `.meta.json` hoặc thẻ `<meta charset>`). File nén **không kèm đáp án**, để bộ chuẩn luôn là phép thử độc lập; đừng viết luật dựa riêng trên 41 trang này. Riêng 8 trang PubMed thì chạy đường API (đặc tả mục 5.1) thay cho bộ trích HTML.
+- NT đã dựng xong **bộ chuẩn (gold set) 42 trang** (xem mục 8). TV **không cần tự chấm**, chỉ cần:
+  - Chạy ít nhất 2 bộ trích (**trafilatura** chế độ giữ cấu trúc, và **resiliparse**; nếu kịp thì thêm một bộ `selectolax`/`BeautifulSoup` đơn giản) trên đúng 42 trang đó, từ **HTML thô** NT gửi trong file `gold_html.zip` (`html/<id>.html` + `html/<id>.meta.json` + `manifest.csv`; mã hóa ký tự xem `content_type` trong `.meta.json` hoặc thẻ `<meta charset>`). File nén **không kèm đáp án**, để bộ chuẩn luôn là phép thử độc lập; đừng viết luật dựa riêng trên 42 trang này. Riêng 8 trang PubMed thì chạy đường API (đặc tả mục 5.1) thay cho bộ trích HTML.
   - Xuất kết quả theo định dạng `docs` (có `blocks`) vào `reports/extract_gold/<tên_bộ_trích>/<id>.json`.
 - **DoD:** đủ file kết quả cho mọi trang và mọi bộ trích; ghi thời gian chạy trung bình mỗi trang của từng bộ.
 - **Lưu ý:** không chỉnh tay kết quả. NT chấm bằng script tự động (recall nội dung, tỉ lệ rác).
 
 #### [NT] (để TV biết phụ thuộc)
-**⏰ DL của NT:** repo + schema + quyền truy cập: 15/10 · gửi câu hỏi BTC: 15/10 · bộ chuẩn 41 trang: ✅ xong 14/10 · đặc tả làm sạch v1 + danh sách domain: ✅ xong 14/10 (v1.2) · bộ chấm offline: ✅ xong 14/10
+**⏰ DL của NT:** repo + schema + quyền truy cập: 15/10 · gửi câu hỏi BTC: 15/10 · bộ chuẩn 42 trang: ✅ xong 14/10 · đặc tả làm sạch v1 + danh sách domain: ✅ xong 14/10 (v1.3) · bộ chấm offline: ✅ xong 14/10
 - Tạo repo, schema, tài khoản HF/RunPod; hỏi BTC các câu hỏi mở (cách tokenize khi chấm, kiểu `doc_id`, mốc thời gian, domain bị chặn).
-- ✅ **Bộ chuẩn 41 trang** + script chấm bộ trích (`eval/score_extraction.py`).
+- ✅ **Bộ chuẩn 42 trang** + script chấm bộ trích (`eval/score_extraction.py`).
 - Viết bộ chấm offline giống luật BTC; khung dev set.
 - Gửi TV **đặc tả làm sạch v1** và **danh sách domain ưu tiên** cần luật riêng: **17/10**.
 
@@ -177,7 +177,7 @@ Yêu cầu kỹ thuật:
 - User-Agent rõ ràng, nhất quán. Gặp 429 thì tự giảm tốc domain đó.
 - **Chạy tiếp được** sau khi dừng: dựa vào `crawl_status`, chỉ lấy URL `pending` hoặc lỗi tạm thời.
 - **PubMed (240.000 URL) không crawl HTML** (trang trả 203 đòi cookie/JS): lấy qua **Europe PMC REST API** theo PMID, mỗi request tới 1.000 PMID. NCBI E-utilities đang chặn IP mạng nhà NT nên chỉ là dự phòng (chạy từ máy khác IP). Định dạng văn bản và cách đối chiếu theo đặc tả mục 5.1. **DL lấy xong toàn bộ PubMed: 19/10.**
-- **Domain chặn truy cập** (đặc tả mục 5.7): laodong cần đặt cookie `D1N`; vov.vn cần trình duyệt; **familydoctor.com.cn chỉ vào được khi bật Cloudflare WARP (1.1.1.1)** hoặc từ máy cloud; **120ask.com (98.160 URL) chỉ vào được từ IP Nhật/Mỹ/châu Âu** → chạy riêng trên máy cloud (NT cấp); zysjonline.com bị Cloudflare challenge ở mọi nơi, chờ NT quyết. Kiểm tra lại trong T0.2 và báo NT; không tự dùng dịch vụ vượt chặn.
+- **Domain chặn truy cập** (đặc tả mục 5.7): laodong cần đặt cookie `D1N`; vov.vn cần trình duyệt; **familydoctor.com.cn chỉ vào được khi bật Cloudflare WARP (1.1.1.1)** hoặc từ máy cloud; **120ask.com (98.160 URL) chỉ vào được từ IP Nhật/Mỹ/châu Âu** → chạy riêng trên máy cloud (NT cấp); **zysjonline.com: NT tự xử lý, TV không crawl.** Kiểm tra lại trong T0.2 và báo NT; không tự dùng dịch vụ vượt chặn.
 - **Thứ tự ưu tiên** cho phần crawl HTML: theo wave trong đặc tả mục 6 (top 20 domain trước), VI và ZH xen kẽ theo số URL.
 - Lưu **bytes gốc**; ghi nhận `content_type` và encoding từ header/meta.
 - Nội dung không phải HTML (PDF…): **lưu lại, đánh dấu `non_html`**, chưa xử lý; NT quyết định sau.
@@ -356,7 +356,7 @@ Kế hoạch ngày mai:
 
 | Ngày | [TV] | [NT] |
 |---|---|---|
-| 14–16/10 | T0.1 thống kê, T0.2 crawl thử 10K, T0.3 chạy bộ trích trên bộ chuẩn | repo, schema, ✅ **bộ chuẩn 41 trang + script chấm**, hỏi BTC |
+| 14–16/10 | T0.1 thống kê, T0.2 crawl thử 10K, T0.3 chạy bộ trích trên bộ chuẩn | repo, schema, ✅ **bộ chuẩn 42 trang + script chấm**, hỏi BTC |
 | 16–22/10 | T1.1 crawl toàn bộ, T1.2 khung trích + luật domain (chờ NT duyệt), T1.3 chất lượng + trùng lặp | **đặc tả làm sạch v1, duyệt từng domain**, dev set, retrieval trên mẫu |
 | 20–25/10 | T2.2 tách từ, T2.3 đẩy HF, hỗ trợ chạy job | **T2.1 chunking**, baseline, embedding RunPod, **nộp bài đầu tiên (25/10)** |
 | 22/10 | dự Mentor Day 3 | dự Mentor Day 3, cập nhật kế hoạch |
@@ -413,7 +413,7 @@ Tổng hợp từ các nhóm làm dữ liệu web quy mô lớn (Hugging Face Fi
 Mục tiêu: **NT biết chính xác chất lượng làm sạch bằng con số**, không phải bằng cảm giác, và **không có dữ liệu nào chạy hàng loạt khi chưa được duyệt**.
 
 ### 8.1 Bộ chuẩn (gold set) – NT dựng
-- **Đã xong 14/10: 41 trang** (18 VI, 15 ZH, 8 PubMed), mỗi top domain một trang, ở `D:\r2ai_data\gold\`. Trang 120ask và zysjonline chưa lấy được nên có trang thay (ask.39.net, msdmanuals.cn); trang familydoctor lấy qua WARP, thêm một trang cnkang.
+- **Đã xong 14/10: 42 trang** (18 VI, 16 ZH, 8 PubMed), mỗi top domain một trang, ở `D:\r2ai_data\gold\`. Trang 120ask chưa lấy được nên có trang thay (ask.39.net); familydoctor lấy qua WARP, zysjonline lấy bằng cửa sổ Chrome thật; thêm một trang cnkang và một trang msdmanuals.cn.
 - Cách dựng (**không dùng bộ trích nào**, để không chấm một bộ trích bằng chính đầu ra của nó): `eval/gold_tools.py` tải HTML thô (`fetch`), tách mọi khối chữ trên trang và đánh số (`dump`); người duyệt đọc và chọn khoảng khối là nội dung chính trong `selection.json`; `write` chép **nguyên văn** các khối đó ra `gold/<id>.txt`, mỗi khối một đoạn. Đây là "đáp án" của bước làm sạch.
 - Trong `<id>.txt`: dòng heading bắt đầu bằng `# `, khối **bắt buộc phải có** bắt đầu bằng `!! ` (1–2 khối mỗi trang, chứa thông tin then chốt như liều, số liệu, câu trả lời của bác sĩ).
 - Bộ chuẩn **cố định**, chỉ bổ sung trang mới, không sửa đáp án cũ trừ khi sai.
