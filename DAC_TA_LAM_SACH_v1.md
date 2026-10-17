@@ -186,3 +186,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1.3 (14/10/2026): zysjonline qua được bằng cửa sổ Chrome thật và có bản dữ liệu chính thức của site; NT tự xử lý domain này; bộ chuẩn thêm trang zysjonline (42 trang).
 - v1.4 (14/10/2026): zysjonline xong từ bản dữ liệu chính thức (6.591/6.591 doc, khớp 100% trên 20 trang thật).
 - v1.5 (17/10/2026): thêm dấu hiệu `soft_404` cho hộp chọn ngôn ngữ của vinmec; bộ lọc rác dùng chung `extract/postfilter.py` (xem `reviews/2026-10-17_v3_1017.md` mục 3).
+- v1.6 (17/10/2026): **khử lặp chuyển hẳn vào `extract/postfilter.py`**; bộ trích không tự khử lặp. Chỉ bỏ cả đoạn lặp (≥ 3 khối liền nhau) hoặc khối dài (≥ 100 ký tự) đã xuất hiện; lặp ngắn (tiêu đề nhắc lại, mục lục và heading, chú thích `Ảnh minh họa.`) là nội dung thật. Bộ lọc thêm luật danh sách tin liên quan cuối bài, hộp sản phẩm, footer Long Châu (xem `reviews/2026-10-17_v3_2116.md`).
