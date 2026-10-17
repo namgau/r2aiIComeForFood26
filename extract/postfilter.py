@@ -24,7 +24,7 @@ UI_LABELS = {
     # vi
     "Xem tất cả", "Kích thước chữ", "Mặc định", "Lớn hơn", "Có thể bạn quan tâm", "Chia sẻ", "Đã kiểm duyệt",
     "Không có từ khóa theo chữ cái đã chọn", "☰ Mục lục", "Tham vấn y khoa:", "Bình luận", "Gửi bình luận",
-    "Xem thêm:", "Xem thêm", "Đọc thêm", "Tin liên quan", "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục",
+    "Xem thêm:", "Xem thêm", "Đọc thêm", "Tin liên quan", "TIN LIÊN QUAN", "Bài viết liên quan", "Các bài viết liên quan", "Cùng chuyên mục",
     # zh
     "隐藏详情", "我要咨询", "找医生", "举报", "举报/反馈", "搜索", "文", "没有更多了", "更多", "相关推荐", "医生作品",
     "推荐搜索", "优惠推荐", "您最近浏览的手术", "精彩推荐", "手术图文", "最受欢迎育儿热文", "其他人还在看",
@@ -36,7 +36,7 @@ UI_LABELS = {
 PAIR_LABELS = {"作者": 1, "评论": 1}
 # after these markers, following short blocks are a link list until a long block appears
 LIST_MARKERS = {"最受欢迎育儿热文", "其他人还在看", "Có thể bạn quan tâm", "Xem thêm:", "Xem thêm", "Tin liên quan",
-                "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐"}
+                "TIN LIÊN QUAN", "Bài viết liên quan", "Các bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐"}
 
 # Source / author lines: only checked in the last TAIL_BLOCKS blocks of a document, because
 # "Theo dõi ...", "Theo y học ..." are ordinary Vietnamese content (checked on 32K real docs).
@@ -69,6 +69,7 @@ PATTERNS = [re.compile(p) for p in (
     r"Đường dây nóng|Thông tin tòa soạn|Liên hệ quảng cáo|Trụ sở)",
     r"(Để đặt lịch khám|vui lòng bấm số HOTLINE|Liên hệ hotline \d)",
     r"^(Bác sĩ duyệt bài|Dược sĩ Đại học|Nội dung được kiểm duyệt)",
+    r"^Chủ đề\s*:",
     # zh doctor profile, credits, copyright, wiki chrome
     r"^\S{2,4}\s+(主任医师|副主任医师|主治医师|医师|住院医师)(\s|$)",
     r"^擅长：",
