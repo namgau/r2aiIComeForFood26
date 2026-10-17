@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.4
+# Đặc tả làm sạch và trích xuất – v1.5
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
@@ -143,6 +143,7 @@ Thứ tự trong wave 1 (theo số URL): pubmed (API) → suckhoecongdongonline.
 | Dấu hiệu | `status` / flag |
 |---|---|
 | HTTP 200 nhưng nội dung là "không tìm thấy / 404 / 页面不存在 / 该问题已被删除" | `soft_404` |
+| vinmec trả **hộp chọn ngôn ngữ** thay cho bài: có câu `Unfortunately, the content on this page is not available in English`, tiêu đề chỉ còn tên site, không có `div#main-article` (slide Mentor 12/10, trang 13) | `soft_404`; tải lại với `Accept-Language: vi` |
 | Chuyển hướng về trang chủ hoặc trang danh sách | `soft_404` |
 | Trang captcha, xác minh, chặn bot | `blocked` |
 | HTML có nhưng thân bài rỗng, nội dung nạp bằng JavaScript | `js_required` |
@@ -184,3 +185,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1.2 (14/10/2026): chốt dùng bản 1.220.598 URL; kết quả thử WARP và đo từ nhiều nước (familydoctor và NCBI vào được qua WARP; 120ask cần IP Nhật/Mỹ/châu Âu); bộ chuẩn thêm trang familydoctor (41 trang).
 - v1.3 (14/10/2026): zysjonline qua được bằng cửa sổ Chrome thật và có bản dữ liệu chính thức của site; NT tự xử lý domain này; bộ chuẩn thêm trang zysjonline (42 trang).
 - v1.4 (14/10/2026): zysjonline xong từ bản dữ liệu chính thức (6.591/6.591 doc, khớp 100% trên 20 trang thật).
+- v1.5 (17/10/2026): thêm dấu hiệu `soft_404` cho hộp chọn ngôn ngữ của vinmec; bộ lọc rác dùng chung `extract/postfilter.py` (xem `reviews/2026-10-17_v3_1017.md` mục 3).
