@@ -27,6 +27,7 @@ UI_LABELS = {
     "Xem tất cả", "Kích thước chữ", "Mặc định", "Lớn hơn", "Có thể bạn quan tâm", "Chia sẻ", "Đã kiểm duyệt",
     "Không có từ khóa theo chữ cái đã chọn", "☰ Mục lục", "Tham vấn y khoa:", "Bình luận", "Gửi bình luận",
     "Xem thêm:", "Xem thêm", "Đọc thêm", "Tin liên quan", "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục",
+    "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN", "Bài viết có hữu ích với bạn?", "Cần tư vấn từ bác sĩ",
     # zh
     "隐藏详情", "我要咨询", "找医生", "举报", "举报/反馈", "搜索", "文", "没有更多了", "更多", "相关推荐", "医生作品",
     "推荐搜索", "优惠推荐", "您最近浏览的手术", "精彩推荐", "手术图文", "最受欢迎育儿热文", "其他人还在看",
@@ -38,7 +39,16 @@ UI_LABELS = {
 PAIR_LABELS = {"作者": 1, "评论": 1, "Đã kiểm duyệt nội dung": 1}
 # after these markers, following short blocks are a link list until a long block appears
 LIST_MARKERS = {"最受欢迎育儿热文", "其他人还在看", "Có thể bạn quan tâm", "Xem thêm:", "Xem thêm", "Tin liên quan",
-                "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐"}
+                "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐",
+                "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN"}
+# reference sections are content even though their items look like links
+REF_HEADING = re.compile(r"^(nguồn|tài liệu)\s+tham\s+khảo|^tham\s+khảo$|^参考(文献|资料)|^references?$", re.I)
+
+# Layout duplicates (DAC_TA 4): drop a later run of >= DUP_RUN consecutive blocks that repeats an earlier
+# run, or a single long block (>= DUP_SINGLE chars) seen before. Short repeats are real content in the gold
+# set (title restated as question / first heading, TOC entry vs heading, "Ảnh minh họa." captions).
+DUP_RUN, DUP_RUN_CHARS, DUP_SINGLE = 3, 100, 100
+QA_SITES = ("ask.39.net", "120ask.com")         # askers repeat themselves; the gold keeps every copy
 
 # Source / author lines: only checked in the last TAIL_BLOCKS blocks of a document, because
 # "Theo dõi ...", "Theo y học ..." are ordinary Vietnamese content (checked on 32K real docs).
@@ -71,6 +81,10 @@ PATTERNS = [re.compile(p) for p in (
     r"Đường dây nóng|Thông tin tòa soạn|Liên hệ quảng cáo|Trụ sở)",
     r"(Để đặt lịch khám|vui lòng bấm số HOTLINE|Liên hệ hotline \d)",
     r"^(Bác sĩ duyệt bài|Dược sĩ Đại học|Nội dung được kiểm duyệt)",
+    r"^(GP thiết lập|Không được sao chép|Người chịu trách nhiệm nội dung)",
+    r"^Chủ đề\s*:",                         # tag line "Chủ đề:Gạo lứtCaloGiảm cân" (TV, huyPrime1)
+    r"^\d+ lượt (xem|chơi|thích)$",
+    r"^/\s?[^\s\d]{1,8}$",                  # "/ Lọ", "/ Hộp" unit next to a price
     # zh doctor profile, credits, copyright, wiki chrome
     r"^\S{2,4}\s+(主任医师|副主任医师|主治医师|医师|住院医师)(\s|$)",
     r"^擅长：",
