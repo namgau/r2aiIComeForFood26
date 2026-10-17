@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.5
+# Đặc tả làm sạch và trích xuất – v1.6
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
