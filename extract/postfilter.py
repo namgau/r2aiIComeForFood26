@@ -57,7 +57,7 @@ NOT_SOURCE = re.compile(r"^\(?Theo\s+(dõi|chân|đó|như|y học|Y học|Đôn
                         r"hướng dẫn|các|một|nhiều|ý kiến)\b|[:：]$")
 TAIL_PATTERNS = [re.compile(p) for p in (
     r"^\(?Theo\s[^.!?]{1,90}\)?$",
-    r"^[^\s.!?]{1,20}(\s[^\s.!?]{1,20}){0,4}\s\(Theo [^)]{1,60}\)$",
+    r"^[^\s!?]{1,20}(\s[^\s.!?]{1,20}){0,4}\s\(Theo [^)]{1,60}\)$",   # "T. Linh (Theo Aboluowang)"
     r"^(CTV|PV|BTV)\b[^!?]{0,60}$",                            # "CTV Lương Trâm/VOV.VN (Biên dịch)"
 )]
 AUTHOR = re.compile(
@@ -146,9 +146,13 @@ def dedup_blocks(blocks: list[dict], site: str = "") -> list[dict]:
             drop.update(range(i, i + run))
             i += run
             continue
+        adjacent = bool(t[i]) and t[i] in seen and seen[t[i]][-1] == i - 1
+        # the title emitted twice (page title + h1): adjacent identical headings go at any length
+        if adjacent and blocks[i].get("type") == blocks[i - 1].get("type") == "heading":
+            drop.add(i)
         # a long title restated as a later heading stays (gold keeps both); its adjacent copy goes
-        if (not site.endswith(QA_SITES) and len(t[i]) >= DUP_SINGLE and t[i] in seen
-                and (blocks[i].get("type") != "heading" or seen[t[i]][-1] == i - 1)):
+        elif (not site.endswith(QA_SITES) and len(t[i]) >= DUP_SINGLE and t[i] in seen
+                and (blocks[i].get("type") != "heading" or adjacent)):
             drop.add(i)
         seen.setdefault(t[i], []).append(i)
         i += 1
@@ -254,7 +258,12 @@ def rebuild(blocks: list[dict]) -> tuple[str, list[dict]]:
 
 
 def filter_doc(doc: dict) -> dict:
-    blocks = filter_blocks(dedup_blocks(list(doc.get("blocks", [])), doc.get("site") or ""))
+    blocks = dedup_blocks(list(doc.get("blocks", [])), doc.get("site") or "")
+    for _ in range(3):                 # cutting a related list can expose an author line ("PV") at the new tail
+        kept = filter_blocks(blocks)
+        if len(kept) == len(blocks):
+            break
+        blocks = kept
     text, blocks = rebuild(blocks)
     out = dict(doc, text=text, blocks=blocks)
     if "n_chars" in doc:
