@@ -1,11 +1,13 @@
 """Shared junk filter applied AFTER extraction (DAC_TA section 4, "loại bỏ hoàn toàn").
 
-Drops blocks that are template junk on every page of a site: author/source lines,
-"related" link lists, UI button labels, footers, image credits, copyright notices,
-asker/doctor profile lines on Q&A sites. It never edits a kept block, so kept text stays
-verbatim, and it rebuilds `text` and char offsets.
+Drops blocks that are template junk on every page of a site: layout duplicates, author/source
+lines, "related" link lists, product cards, UI button labels, footers, image credits, copyright
+notices, asker/doctor profile lines on Q&A sites. It never edits a kept block, so kept text stays
+verbatim, and it rebuilds `text` and char offsets. Extractors must not dedup on their own: this
+module owns deduplication (see dedup_blocks for which repeats are real content).
 
 Validated on the gold set (eval/score_extraction.py): it must not lower recall on any page.
+Every rule change is also checked on real docs by sampling the blocks it newly drops.
 
 Usage:
     from extract.postfilter import filter_doc
@@ -25,6 +27,7 @@ UI_LABELS = {
     "Xem tất cả", "Kích thước chữ", "Mặc định", "Lớn hơn", "Có thể bạn quan tâm", "Chia sẻ", "Đã kiểm duyệt",
     "Không có từ khóa theo chữ cái đã chọn", "☰ Mục lục", "Tham vấn y khoa:", "Bình luận", "Gửi bình luận",
     "Xem thêm:", "Xem thêm", "Đọc thêm", "Tin liên quan", "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục",
+    "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN", "Bài viết có hữu ích với bạn?", "Cần tư vấn từ bác sĩ",
     # zh
     "隐藏详情", "我要咨询", "找医生", "举报", "举报/反馈", "搜索", "文", "没有更多了", "更多", "相关推荐", "医生作品",
     "推荐搜索", "优惠推荐", "您最近浏览的手术", "精彩推荐", "手术图文", "最受欢迎育儿热文", "其他人还在看",
@@ -33,10 +36,19 @@ UI_LABELS = {
     "Test your KnowledgeTake a Quiz!",
 }
 # a label that also takes the next block with it (label + value)
-PAIR_LABELS = {"作者": 1, "评论": 1}
+PAIR_LABELS = {"作者": 1, "评论": 1, "Đã kiểm duyệt nội dung": 1}
 # after these markers, following short blocks are a link list until a long block appears
 LIST_MARKERS = {"最受欢迎育儿热文", "其他人还在看", "Có thể bạn quan tâm", "Xem thêm:", "Xem thêm", "Tin liên quan",
-                "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐"}
+                "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐",
+                "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN"}
+# reference sections are content even though their items look like links
+REF_HEADING = re.compile(r"^(nguồn|tài liệu)\s+tham\s+khảo|^tham\s+khảo$|^参考(文献|资料)|^references?$", re.I)
+
+# Layout duplicates (DAC_TA 4): drop a later run of >= DUP_RUN consecutive blocks that repeats an earlier
+# run, or a single long block (>= DUP_SINGLE chars) seen before. Short repeats are real content in the gold
+# set (title restated as question / first heading, TOC entry vs heading, "Ảnh minh họa." captions).
+DUP_RUN, DUP_RUN_CHARS, DUP_SINGLE = 3, 100, 100
+QA_SITES = ("ask.39.net", "120ask.com")         # askers repeat themselves; the gold keeps every copy
 
 # Source / author lines: only checked in the last TAIL_BLOCKS blocks of a document, because
 # "Theo dõi ...", "Theo y học ..." are ordinary Vietnamese content (checked on 32K real docs).
@@ -46,7 +58,7 @@ NOT_SOURCE = re.compile(r"^\(?Theo\s+(dõi|chân|đó|như|y học|Y học|Đôn
 TAIL_PATTERNS = [re.compile(p) for p in (
     r"^\(?Theo\s[^.!?]{1,90}\)?$",
     r"^[^\s.!?]{1,20}(\s[^\s.!?]{1,20}){0,4}\s\(Theo [^)]{1,60}\)$",
-    r"^(CTV|PV|BTV)\b[^.!?]{0,60}$",
+    r"^(CTV|PV|BTV)\b[^!?]{0,60}$",                            # "CTV Lương Trâm/VOV.VN (Biên dịch)"
 )]
 AUTHOR = re.compile(
     r"^([A-ZĐ][A-ZĐ.]{0,5}"                                   # PV, A.T, TTXVN
@@ -69,6 +81,10 @@ PATTERNS = [re.compile(p) for p in (
     r"Đường dây nóng|Thông tin tòa soạn|Liên hệ quảng cáo|Trụ sở)",
     r"(Để đặt lịch khám|vui lòng bấm số HOTLINE|Liên hệ hotline \d)",
     r"^(Bác sĩ duyệt bài|Dược sĩ Đại học|Nội dung được kiểm duyệt)",
+    r"^(GP thiết lập|Không được sao chép|Người chịu trách nhiệm nội dung)",
+    r"^Chủ đề\s*:",                         # tag line "Chủ đề:Gạo lứtCaloGiảm cân" (TV, huyPrime1)
+    r"^\d+ lượt (xem|chơi|thích)$",
+    r"^/\s?[^\s\d]{1,8}$",                  # "/ Lọ", "/ Hộp" unit next to a price
     # zh doctor profile, credits, copyright, wiki chrome
     r"^\S{2,4}\s+(主任医师|副主任医师|主治医师|医师|住院医师)(\s|$)",
     r"^擅长：",
@@ -85,6 +101,8 @@ PATTERNS = [re.compile(p) for p in (
     r"^如您发现信息有误",
 )]
 TERMINAL = re.compile(r"[.。!！;；:：]$")
+# a product card: heading, a few short lines, then a price ("390.000đ") or "contact us" instead of a price
+PRICE = re.compile(r"^(\d{1,3}(\.\d{3})+\s?(đ|₫|VNĐ)|Cần tư vấn từ bác sĩ)$")
 
 
 def is_junk(text: str) -> bool:
@@ -109,8 +127,87 @@ def _is_author_tail(blocks: list[dict], i: int) -> bool:
     return len(t) <= 30 and not re.search(r"[一-鿿\d()]", t) and bool(AUTHOR.match(t))
 
 
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def dedup_blocks(blocks: list[dict], site: str = "") -> list[dict]:
+    t = [_norm(b.get("text", "")) for b in blocks]
+    seen: dict[str, list[int]] = {}
+    drop, i = set(), 0
+    while i < len(t):
+        run = 0                                            # longest earlier run that block i starts repeating
+        for j in seen.get(t[i], []):
+            k = 0
+            while i + k < len(t) and j + k < i and t[j + k] == t[i + k]:
+                k += 1
+            run = max(run, k)
+        if run >= DUP_RUN and sum(map(len, t[i:i + run])) >= DUP_RUN_CHARS:
+            drop.update(range(i, i + run))
+            i += run
+            continue
+        # a long title restated as a later heading stays (gold keeps both); its adjacent copy goes
+        if (not site.endswith(QA_SITES) and len(t[i]) >= DUP_SINGLE and t[i] in seen
+                and (blocks[i].get("type") != "heading" or seen[t[i]][-1] == i - 1)):
+            drop.add(i)
+        seen.setdefault(t[i], []).append(i)
+        i += 1
+    return [b for k, b in enumerate(blocks) if k not in drop]
+
+
+def _is_content(b: dict) -> bool:
+    t = b.get("text", "").strip()
+    return len(t) > 100 or bool(re.search(r"[.。!！]$", t))
+
+
+def _is_linklike(b: dict) -> bool:
+    t = re.sub(r"(\.\.\.|…)$", "", b.get("text", "").strip())     # "Trái na: Ngăn ngừa ... tóc và da..."
+    return len(t) <= 120 and not TERMINAL.search(t) and not REF_HEADING.search(t)
+
+
+def _card_blocks(blocks: list[dict]) -> set[int]:
+    """Product cards: the heading before a price line, the short lines between, unit/origin lines after."""
+    drop = set()
+    for i, b in enumerate(blocks):
+        if not PRICE.match(b.get("text", "").strip()):
+            continue
+        for j in range(i - 1, max(i - 4, 0) - 1, -1):
+            if len(blocks[j].get("text", "").strip()) > 30:
+                break
+            if blocks[j].get("type") == "heading":
+                drop.update(range(j, i + 1))
+                break
+        drop.add(i)
+        k = i + 1
+        while k < len(blocks) and blocks[k].get("type") != "heading" and len(blocks[k].get("text", "").strip()) <= 10:
+            drop.add(k)
+            k += 1
+    return drop
+
+
+def _cut_tail(blocks: list[dict]) -> list[dict]:
+    """Related-article lists at the end: a source line followed only by links, or >= 4 bare headings
+    that read like article titles (short section headings with a lost body are kept)."""
+    n = len(blocks)
+    for s in range(3, n - 3):                          # related lists can outnumber a short article's blocks
+        t = blocks[s].get("text", "").strip()
+        # short and comma-free, so "Theo bác sĩ X, người bệnh cần ..." before a closing list is never cut
+        if (blocks[s].get("type") == "paragraph" and len(t) <= 50 and "," not in t and not NOT_SOURCE.search(t)
+                and any(p.search(t) for p in TAIL_PATTERNS) and all(map(_is_linklike, blocks[s + 1:]))):
+            return blocks[:s]
+    k = n
+    while k > 1 and blocks[k - 1].get("type") == "heading" and _is_linklike(blocks[k - 1]):
+        k -= 1
+    tail, body = blocks[k:], sum(b.get("type") != "heading" for b in blocks[:k])
+    # body >= 5: a page whose paragraphs were lost keeps its section headings
+    if len(tail) >= 4 and body >= 5 and sum(len(b.get("text", "").strip()) for b in tail) / len(tail) >= 45:
+        return blocks[:k]
+    return blocks
+
+
 def filter_blocks(blocks: list[dict]) -> list[dict]:
     keep, skip_next, in_list = [], 0, False
+    cards = _card_blocks(blocks)
     for i, b in enumerate(blocks):
         t = b.get("text", "").strip()
         if skip_next:
@@ -119,6 +216,8 @@ def filter_blocks(blocks: list[dict]) -> list[dict]:
         if b.get("type") == "heading" and i == 0:          # never drop the title
             keep.append(b)
             continue
+        if i in cards:
+            continue
         if t in PAIR_LABELS:
             skip_next = PAIR_LABELS[t]
             continue
@@ -126,14 +225,19 @@ def filter_blocks(blocks: list[dict]) -> list[dict]:
             in_list = True
             continue
         if in_list:
-            # a heading ends the link list (e.g. "NGUỒN THAM KHẢO" after "Có thể bạn quan tâm")
-            if b.get("type") != "heading" and len(t) <= 100 and not re.search(r"[.。]$", t):
+            # the link list ends at a reference heading ("NGUỒN THAM KHẢO" after "Có thể bạn quan tâm"),
+            # at real text, or at a heading followed by real text; link titles are often headings themselves
+            nxt = blocks[i + 1] if i + 1 < len(blocks) else {}
+            if b.get("type") == "heading":
+                if not (REF_HEADING.search(t) or _is_content(nxt)):
+                    continue
+            elif len(t) <= 100 and not re.search(r"[.。]$", t):
                 continue                                   # still inside the link list
             in_list = False
         if is_junk(t) or _is_author_tail(blocks, i):
             continue
         keep.append(b)
-    return keep
+    return _cut_tail(keep)
 
 
 def rebuild(blocks: list[dict]) -> tuple[str, list[dict]]:
@@ -150,7 +254,7 @@ def rebuild(blocks: list[dict]) -> tuple[str, list[dict]]:
 
 
 def filter_doc(doc: dict) -> dict:
-    blocks = filter_blocks(list(doc.get("blocks", [])))
+    blocks = filter_blocks(dedup_blocks(list(doc.get("blocks", [])), doc.get("site") or ""))
     text, blocks = rebuild(blocks)
     out = dict(doc, text=text, blocks=blocks)
     if "n_chars" in doc:
