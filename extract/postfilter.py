@@ -72,7 +72,7 @@ PATTERNS = [re.compile(p) for p in (
     # dates / bylines glued to dates
     r"^•?\s*\d{1,2}/\d{1,2}/\d{4}(\s+\d{1,2}:\d{2})?$",
     r"^Cập nhật:\s*\d",
-    r"^[^\d\s][^\d]{1,30}\d{1,2}/\d{1,2}/\d{4}$",
+    r"^(?!Ngày (tham khảo|truy cập))[^\d\s][^\d]{1,30}\d{1,2}/\d{1,2}/\d{4}$",   # a reference's access date stays
     r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$",
     r"^\w?\*{3,}\w?\s+\d{4}-\d{2}-\d{2}",       # ask.39 asker "a******5 2014-03-11 14:16"
     r"^(www\.)?[\w-]+(\.[\w-]+)+\s+\d{4}-\d{1,2}-\d{1,2}",  # "www.cnkang.com 2015-8-8 互联网"

@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.9
+# Đặc tả làm sạch và trích xuất – v1.10
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
@@ -190,3 +190,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1.7 (18/10/2026): `postfilter.py` bỏ heading giống hệt heading liền trước (tiêu đề bị xuất 2 lần), bắt dòng nguồn có tên viết tắt (`T. Linh (Theo …)`), và lọc lặp đến khi ổn định (cắt danh sách tin liên quan xong thì dòng tác giả lộ ra ở cuối bài). Xem `reviews/2026-10-18_v3_2335.md`.
 - v1.8 (18/10/2026): `postfilter.py` chỉ bỏ nhãn chân trang (`Giám đốc`, `Giấy phép`, `Đường dây nóng`, `Trụ sở`…) ở dạng `Nhãn: giá trị` hoặc đứng một mình, vì "Giám đốc Bệnh viện … cho biết" là nội dung; bắt hộp đặt lịch vinmec dài hơn 200 ký tự. Bộ chuẩn 2: một đoạn văn bị tác giả lặp nguyên văn thì bỏ bản sau không tính là mất nội dung. Xem `reviews/2026-10-18_v3_gold2.md`.
 - v1.9 (18/10/2026): `postfilter.py` bỏ thêm hộp tin liên quan chèn trong bài (≥ 2 cặp tiêu đề + sapo bị cắt bằng `...` ở cuối bài), khối quảng bá app và dòng tác giả / chuyên khoa / ngày đăng của youmed, shortcode WordPress chưa render, hộp và nhãn `疾病百科`, thẻ bác sĩ tên dài, dòng thẻ chủ đề của ask.39. Xem `reviews/2026-10-18_v3_gold2.md` mục 9.
+- v1.10 (19/10/2026): `crawl/container_hints.csv` thêm hint cho 26 domain chưa có hint, mỗi domain có ≥ 1.000 URL (khoảng 95K URL), và nhận 4 hint trước đây ghi đè trong notebook (jbk.39, msdmanuals, phunusuckhoe, familydoctor). `postfilter.py` giữ dòng `Ngày tham khảo: …` / `Ngày truy cập: …` trong tài liệu tham khảo. Xem `reviews/2026-10-18_v3_1951.md` mục 11.
