@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.7
+# Đặc tả làm sạch và trích xuất – v1.8
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
@@ -188,3 +188,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1.5 (17/10/2026): thêm dấu hiệu `soft_404` cho hộp chọn ngôn ngữ của vinmec; bộ lọc rác dùng chung `extract/postfilter.py` (xem `reviews/2026-10-17_v3_1017.md` mục 3).
 - v1.6 (17/10/2026): **khử lặp chuyển hẳn vào `extract/postfilter.py`**; bộ trích không tự khử lặp. Chỉ bỏ cả đoạn lặp (≥ 3 khối liền nhau) hoặc khối dài (≥ 100 ký tự) đã xuất hiện; lặp ngắn (tiêu đề nhắc lại, mục lục và heading, chú thích `Ảnh minh họa.`) là nội dung thật. Bộ lọc thêm luật danh sách tin liên quan cuối bài, hộp sản phẩm, footer Long Châu (xem `reviews/2026-10-17_v3_2116.md`).
 - v1.7 (18/10/2026): `postfilter.py` bỏ heading giống hệt heading liền trước (tiêu đề bị xuất 2 lần), bắt dòng nguồn có tên viết tắt (`T. Linh (Theo …)`), và lọc lặp đến khi ổn định (cắt danh sách tin liên quan xong thì dòng tác giả lộ ra ở cuối bài). Xem `reviews/2026-10-18_v3_2335.md`.
+- v1.8 (18/10/2026): `postfilter.py` chỉ bỏ nhãn chân trang (`Giám đốc`, `Giấy phép`, `Đường dây nóng`, `Trụ sở`…) ở dạng `Nhãn: giá trị` hoặc đứng một mình, vì "Giám đốc Bệnh viện … cho biết" là nội dung; bắt hộp đặt lịch vinmec dài hơn 200 ký tự. Bộ chuẩn 2: một đoạn văn bị tác giả lặp nguyên văn thì bỏ bản sau không tính là mất nội dung. Xem `reviews/2026-10-18_v3_gold2.md`.

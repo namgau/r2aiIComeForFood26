@@ -76,9 +76,12 @@ PATTERNS = [re.compile(p) for p in (
     r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$",
     r"^\w?\*{3,}\w?\s+\d{4}-\d{2}-\d{2}",       # ask.39 asker "a******5 2014-03-11 14:16"
     r"^(www\.)?[\w-]+(\.[\w-]+)+\s+\d{4}-\d{1,2}-\d{1,2}",  # "www.cnkang.com 2015-8-8 互联网"
-    # VN footer / booking / reviewer boxes
-    r"^(Cơ quan chủ quản|Giám đốc|Tổng [Bb]iên tập|Phó [Tt]ổng [Bb]iên tập|Giấy phép|@ Bản quyền|© |Bản quyền|"
-    r"Đường dây nóng|Thông tin tòa soạn|Liên hệ quảng cáo|Trụ sở)",
+    # VN footer / booking / reviewer boxes. Masthead labels only as "Label: value" or alone:
+    # "Giám đốc Bệnh viện K cho biết...", "Giấy phép nhập khẩu ... được gia hạn" are content
+    r"^(Cơ quan chủ quản|Giám đốc|Tổng [Bb]iên tập|Phó [Tt]ổng [Bb]iên tập|Giấy phép|Đường dây nóng|"
+    r"Trụ sở( chính)?)\s*([:：]|$)",
+    r"^Giấy phép\b.{0,40}\d+/GP",          # "Giấy phép hoạt động số 101/GP-BTTTT ..."
+    r"^(@ Bản quyền|© |Bản quyền|Thông tin tòa soạn|Liên hệ quảng cáo)",
     r"(Để đặt lịch khám|vui lòng bấm số HOTLINE|Liên hệ hotline \d)",
     r"^(Bác sĩ duyệt bài|Dược sĩ Đại học|Nội dung được kiểm duyệt)",
     r"^(GP thiết lập|Không được sao chép|Người chịu trách nhiệm nội dung)",
@@ -100,6 +103,11 @@ PATTERNS = [re.compile(p) for p in (
     r"^关于“.{1,60}”的留言",
     r"^如您发现信息有误",
 )]
+# boilerplate longer than the 200-char limit above; anchored, because older extractors glue a
+# whole article into one block that contains it
+LONG_PATTERNS = [re.compile(p) for p in (
+    r"^Để đặt lịch khám tại .{0,40}Quý khách vui lòng",   # vinmec booking box, 200-250 chars
+)]
 TERMINAL = re.compile(r"[.。!！;；:：]$")
 # a product card: heading, a few short lines, then a price ("390.000đ") or "contact us" instead of a price
 PRICE = re.compile(r"^(\d{1,3}(\.\d{3})+\s?(đ|₫|VNĐ)|Cần tư vấn từ bác sĩ)$")
@@ -110,6 +118,8 @@ def is_junk(text: str) -> bool:
     if t in UI_LABELS:
         return True
     if len(t) <= 200 and any(p.search(t) for p in PATTERNS):
+        return True
+    if len(t) <= 400 and any(p.search(t) for p in LONG_PATTERNS):
         return True
     return False
 
