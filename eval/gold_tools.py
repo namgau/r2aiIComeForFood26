@@ -149,6 +149,10 @@ def blocks_of(page: str) -> list[dict]:
     import lxml.html
 
     page = re.sub(r"^\s*<\?xml[^>]*\?>", "", page)  # lxml rejects str with encoding decl
+    # a stray </html> before <body> (baotayninh.vn) makes lxml drop the whole page; browsers ignore it
+    body = re.search(r"<body[\s>]", page, re.I)
+    if body and re.search(r"</(html|body)\s*>", page[:body.start()], re.I):
+        page = re.sub(r"</(html|body)\s*>", "", page, flags=re.I)
     root = lxml.html.document_fromstring(page)
     blocks: list[dict] = []
     buf: list[tuple[str, bool]] = []  # (text piece, inside <a>)
