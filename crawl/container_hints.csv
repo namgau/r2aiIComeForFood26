@@ -2,7 +2,7 @@ domain,main_container,share,also,title,gold_ids,example_url,covers_all_content
 a-hospital.com,div#bodyContent,0.87,table#toc.toc (11%); div#toctitle (2%),h1 in h1#firstHeading.firstHeading,3149330,https://www.a-hospital.com/w/%E9%A2%84%E9%98%B2%E5%8C%BB%E5%AD%A6/%E8%84%91%E5%8D%92%E4%B8%AD%E5%92%8C%E5%86%A0%E5%BF%83%E7%97%85%E7%9A%84%E9%A2%84%E9%98%B2%E5%92%8C%E6%8E%A7%E5%88%B6,div#bodyContent (89%)
 ask.39.net,div.sele_all,0.62,div.ask_hid (29%); div.ask_cont (10%),h1 in h1.ask_tit,2376303 2224166,https://ask.39.net/question/93356573.html,div.ask_cont (83%) | div.sele_all (80%)
 baby.39.net,div.art_content,0.93,div.art_summary (7%),h1 in div.art_left,791415,http://baby.39.net/a/201174/1737278.html,div.art_left (100%)
-bachmai.gov.vn,div.content-editor.content-editor-post,0.95,,h1 in h1.h4,,https://bachmai.gov.vn/bai-viet/dot-quy-o-nguoi-tre-nguyen-nhan-va-dau-hieu-nhan-biet?id=33eea3e7-b8a1-80b3-1e18-c921a4856a1c,
+bachmai.gov.vn,div.content-editor.content-editor-post,0.95,,h3 in div#content-post,,https://bachmai.gov.vn/bai-viet/dot-quy-o-nguoi-tre-nguyen-nhan-va-dau-hieu-nhan-biet?id=33eea3e7-b8a1-80b3-1e18-c921a4856a1c,
 baoangiang.com.vn,div.content-fck-font-size,1.0,,h1 in div.detail-title,5505,https://baoangiang.com.vn/bo-y-te-phan-bo-2-trieu-lieu-vac-xin-moderna-de-nghi-khong-tiem-tron-a307990.html,div.content-fck-font-size (100%)
 baocantho.com.vn,div.content-fck,1.0,,h1 in h1.margintopbot10,19852,https://baocantho.com.vn/kien-truc-xanh-mat-len-ngoi-a60987.html,div.content-fck (100%)
 baochinhphu.vn,div.detail-content,0.96,h2.detail-sapo,h1 in h1.detail-title,,https://baochinhphu.vn/vi-sao-nhieu-ca-benh-sot-xuat-huyet-va-tay-chan-mieng-chuyen-nang-102260113112401731.htm,
@@ -34,7 +34,7 @@ msdmanuals.cn,section#v965558_zh.TopicGHead_topicGHeadSection__knUIS,0.5,"sectio
 nhandan.vn,div.article__body,1.00,div.article__sapo,h1 in h1.article__title,,https://nhandan.vn/post-909516.html,
 nhathuoclongchau.com.vn,"div[class~=""max-w-[597px]""]",0.93,div.rounded-xl (4%); div.text-text-secondary (4%),h1 in h1.text-text-primary,210112,https://nhathuoclongchau.com.vn/bai-viet/banh-khuc-gao-lut-bao-nhieu-calo-nhung-ai-nen-an-banh-khuc-gao-nut-69054.html,div.bg-white (93%)
 phunusuckhoe.giadinhonline.vn,div#article-body.post-text-content,0.72,div.post-description; div#articleTop; div#articleCenter,h1 in div.post-title,303188,https://phunusuckhoe.giadinhonline.vn/nguoi-phu-nu-it-an-thit-va-o-che-bien-van-mac-ung-thu-giai-oan-cuoi-bac-si-lac-au-khi-biet-co-thich-uong-thu-nay-c12a473758.html,div#article-body.post-text-content (94%)
-phuyen.baodaklak.vn,div.detail-main-content,1.00,,h1 in h1.title,312490,https://phuyen.baodaklak.vn/95/161948/virus-zika-co-the-song-trong-mat-nguoi-va-gay-benh-ve-mat/,
+phuyen.baodaklak.vn,div.detail-main-content,1.00,,h1 in div.detail-main-title,312490,https://phuyen.baodaklak.vn/95/161948/virus-zika-co-the-song-trong-mat-nguoi-va-gay-benh-ve-mat/,
 qdnd.vn,div.post-content,0.95,,h1 in h1.post-title,,https://www.qdnd.vn/y-te/tin-tuc/benh-nhan-tre-tuoi-dot-quy-tang-manh-trong-dip-tet-814208,
 sggp.org.vn,div.article__body,1.00,div.article__sapo,h1 in h1.article__title,,https://www.sggp.org.vn/da-nang-khieng-vong-dua-ba-benh-nhan-vuot-sat-lo-di-cap-cuu-post824318.html,
 suckhoecongdongonline.vn,div.article__body,0.88,div.article__sapo (12%),h1 in h1.article__title,431779,https://suckhoecongdongonline.vn/so-ca-mac-ncov-toan-cau-gan-122-trieu-who-khuyen-cao-tiep-tuc-vac-xin-astrazeneca,div.article (100%)
