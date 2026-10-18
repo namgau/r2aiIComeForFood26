@@ -31,7 +31,7 @@ UI_LABELS = {
     # zh
     "隐藏详情", "我要咨询", "找医生", "举报", "举报/反馈", "搜索", "文", "没有更多了", "更多", "相关推荐", "医生作品",
     "推荐搜索", "优惠推荐", "您最近浏览的手术", "精彩推荐", "手术图文", "最受欢迎育儿热文", "其他人还在看",
-    "相关问题", "相关文章推荐", "向医生提问", "栏目关注：", "分享到：",
+    "相关问题", "相关文章推荐", "向医生提问", "栏目关注：", "分享到：", "疾病百科",
     # en
     "Test your KnowledgeTake a Quiz!",
 }
@@ -88,8 +88,11 @@ PATTERNS = [re.compile(p) for p in (
     r"^Chủ đề\s*:",                         # tag line "Chủ đề:Gạo lứtCaloGiảm cân" (TV, huyPrime1)
     r"^\d+ lượt (xem|chơi|thích)$",
     r"^/\s?[^\s\d]{1,8}$",                  # "/ Lọ", "/ Hộp" unit next to a price
+    r"^(Tác giả|Chuyên khoa|Ngày đăng)\s*:.{0,60}$",   # youmed byline box
+    r'^\[[a-z_]+(\s+[a-z_]+="[^"]*")*\]$',  # unrendered WordPress shortcode '[wpcode id="293453"]'
     # zh doctor profile, credits, copyright, wiki chrome
-    r"^\S{2,4}\s+(主任医师|副主任医师|主治医师|医师|住院医师)(\s|$)",
+    r"^\S{2,10}\s+(主任医师|副主任医师|主治医师|医师|住院医师)(\s|$)",   # "白云山汉方 医师 广州…"
+    r"^疾病百科[•\-]",                       # 39.net / a-hospital nav "疾病百科•出血倾向"
     r"^擅长：",
     r"^图片由.{1,40}提供。?$",
     r"^39健康网\(www\.39\.net\)专稿",
@@ -108,7 +111,15 @@ PATTERNS = [re.compile(p) for p in (
 LONG_PATTERNS = [re.compile(p) for p in (
     r"^Để đặt lịch khám tại .{0,40}Quý khách vui lòng",   # vinmec booking box, 200-250 chars
 )]
+# app promo box (youmed), matched with whitespace removed because older extractors glue its lines
+PROMO = re.compile(r"^(Đặtkhámtiệnlợicùng|Đặtkhámkhôngchờđợi)|^((\+\d+(Bệnhviện|Bácsĩ|Phòngkhám))+|Nhắntinvớibácsĩ|"
+                   r"Gọivideovớibácsĩ|Muasảnphẩmytếgiátốt|Lưutrữhồsơytế|Đọctinytếchínhthống|TảiứngdụngYouMed)$")
+# ask.39: a row of space-separated keywords is a tag or related-search row. Site-bound, because on
+# wiki/TCM sites the same shape is an herb list or a table row.
+ZH_TAG_ROW = re.compile(r"^(?=.*[一-鿿])[一-鿿A-Za-z0-9]{1,8}( [一-鿿A-Za-z0-9]{1,8}){2,}$")
+TAG_ROW_SITES = ("ask.39.net",)
 TERMINAL = re.compile(r"[.。!！;；:：]$")
+TEASER_LEAD = re.compile(r"\s(\.\.\.|…)$")   # lead cut mid-sentence: "... thu hồi toàn bộ lô mỹ phẩm mặt ..."
 # a product card: heading, a few short lines, then a price ("390.000đ") or "contact us" instead of a price
 PRICE = re.compile(r"^(\d{1,3}(\.\d{3})+\s?(đ|₫|VNĐ)|Cần tư vấn từ bác sĩ)$")
 
@@ -120,6 +131,8 @@ def is_junk(text: str) -> bool:
     if len(t) <= 200 and any(p.search(t) for p in PATTERNS):
         return True
     if len(t) <= 400 and any(p.search(t) for p in LONG_PATTERNS):
+        return True
+    if len(t) <= 200 and PROMO.search(re.sub(r"\s+", "", t)):
         return True
     return False
 
@@ -201,7 +214,15 @@ def _card_blocks(blocks: list[dict]) -> set[int]:
 
 def _cut_tail(blocks: list[dict]) -> list[dict]:
     """Related-article lists at the end: a source line followed only by links, or >= 4 bare headings
-    that read like article titles (short section headings with a lost body are kept)."""
+    that read like article titles (short section headings with a lost body are kept), or >= 2
+    teaser pairs (title + lead cut off with "...") of an inline related box."""
+    k = len(blocks)
+    while (k >= 2 and blocks[k - 1].get("type") == blocks[k - 2].get("type") == "paragraph"
+           and len(blocks[k - 1].get("text", "").strip()) <= 300 and TEASER_LEAD.search(blocks[k - 1].get("text", "").strip())
+           and _is_linklike(blocks[k - 2])):
+        k -= 2
+    if len(blocks) - k >= 4:
+        blocks = blocks[:k]
     n = len(blocks)
     for s in range(3, n - 3):                          # related lists can outnumber a short article's blocks
         t = blocks[s].get("text", "").strip()
@@ -219,7 +240,7 @@ def _cut_tail(blocks: list[dict]) -> list[dict]:
     return blocks
 
 
-def filter_blocks(blocks: list[dict]) -> list[dict]:
+def filter_blocks(blocks: list[dict], site: str = "") -> list[dict]:
     keep, skip_next, in_list = [], 0, False
     cards = _card_blocks(blocks)
     for i, b in enumerate(blocks):
@@ -250,6 +271,8 @@ def filter_blocks(blocks: list[dict]) -> list[dict]:
             in_list = False
         if is_junk(t) or _is_author_tail(blocks, i):
             continue
+        if site.endswith(TAG_ROW_SITES) and ZH_TAG_ROW.match(t):
+            continue
         keep.append(b)
     return _cut_tail(keep)
 
@@ -270,7 +293,7 @@ def rebuild(blocks: list[dict]) -> tuple[str, list[dict]]:
 def filter_doc(doc: dict) -> dict:
     blocks = dedup_blocks(list(doc.get("blocks", [])), doc.get("site") or "")
     for _ in range(3):                 # cutting a related list can expose an author line ("PV") at the new tail
-        kept = filter_blocks(blocks)
+        kept = filter_blocks(blocks, doc.get("site") or "")
         if len(kept) == len(blocks):
             break
         blocks = kept
