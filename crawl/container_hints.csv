@@ -1,4 +1,5 @@
 domain,main_container,share,also,title,gold_ids,example_url,covers_all_content
+120ask.com,div.b_askcont,,div.b_anscont_cont,,,https://www.120ask.com/question/31837673.htm,
 a-hospital.com,div#bodyContent,0.87,table#toc.toc (11%); div#toctitle (2%),h1 in h1#firstHeading.firstHeading,3149330,https://www.a-hospital.com/w/%E9%A2%84%E9%98%B2%E5%8C%BB%E5%AD%A6/%E8%84%91%E5%8D%92%E4%B8%AD%E5%92%8C%E5%86%A0%E5%BF%83%E7%97%85%E7%9A%84%E9%A2%84%E9%98%B2%E5%92%8C%E6%8E%A7%E5%88%B6,div#bodyContent (89%)
 ask.39.net,div.sele_all,0.62,div.ask_hid (29%); div.ask_cont (10%),h1 in h1.ask_tit,2376303 2224166,https://ask.39.net/question/93356573.html,div.ask_cont (83%) | div.sele_all (80%)
 baby.39.net,div.art_content,0.93,div.art_summary (7%),h1 in div.art_left,791415,http://baby.39.net/a/201174/1737278.html,div.art_left (100%)
@@ -35,6 +36,7 @@ gk.39.net,div.art_content,,div.art_summary,h1 in div.art_left,,http://gk.39.net/
 hanoimoi.vn,div.entry,0.81,,h1 in h1.sc-longform-header-title,,https://hanoimoi.vn/canh-giac-voi-chung-dau-that-lung-o-nguoi-tre-699663.html,
 heart.39.net,div.art_content,0.91,div.art_summary (9%),h1 in div.art_left,863674,http://heart.39.net/a/220602/10936271.html,div.art_left (100%)
 hellobacsi.com,div.__html__,1.0,,h1 in h1.mb-4,123457,https://hellobacsi.com/mang-thai/thai-ky/cham-soc-me-bau/mang-thai-thang-thu-3-nen-an-gi/,div.__html__ (100%)
+jb39.com,div.jb-body,,div.post-bieming; h2.jb-h2; p.jb-zy,,,https://jb39.com/jibing/AiZiBingRenDeJiXingLanWeiYan256234.htm,
 jbk.39.net,article.w740,0.5,div.ss_det,h1 in div.tit,2525860,https://jbk.39.net/shoushu/zbldzzs/,article.w740 (59%)
 khoahocphothong.vn,article.entry,1.00,,h1 in h1.sc-longform-header-title,134875,https://khoahocphothong.vn/su-dung-khau-trang-y-te-the-nao-de-phong-ngua-virus-corona-236892.html,
 laodong.vn,div#gallery-ctt.art-body,0.94,div.chappeau (6%),h1 in h1.title,149442,https://laodong.vn/dinh-duong-am-thuc/loai-hat-giau-chat-beo-lanh-manh-giup-on-dinh-duong-huyet-1534269.ldo,article.article-detail (94%)

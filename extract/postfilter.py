@@ -31,7 +31,8 @@ UI_LABELS = {
     # zh
     "隐藏详情", "我要咨询", "找医生", "举报", "举报/反馈", "搜索", "文", "没有更多了", "更多", "相关推荐", "医生作品",
     "推荐搜索", "优惠推荐", "您最近浏览的手术", "精彩推荐", "手术图文", "最受欢迎育儿热文", "其他人还在看",
-    "相关问题", "相关文章推荐", "向医生提问", "栏目关注：", "分享到：", "疾病百科",
+    "相关问题", "相关文章推荐", "向医生提问", "栏目关注：", "分享到：", "疾病百科", "投诉", "其他类似问题",
+    "回复追问：", "取消 提交",
     # en
     "Test your KnowledgeTake a Quiz!",
 }
@@ -40,7 +41,7 @@ PAIR_LABELS = {"作者": 1, "评论": 1, "Đã kiểm duyệt nội dung": 1}
 # after these markers, following short blocks are a link list until a long block appears
 LIST_MARKERS = {"最受欢迎育儿热文", "其他人还在看", "Có thể bạn quan tâm", "Xem thêm:", "Xem thêm", "Tin liên quan",
                 "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐",
-                "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN",
+                "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN", "其他类似问题",
                 "HỆ THỐNG BỆNH VIỆN ĐA KHOA TÂM ANH"}   # tamanhhospital address/hotline box at the end of each post
 # reference sections are content even though their items look like links
 REF_HEADING = re.compile(r"^(nguồn|tài liệu)\s+tham\s+khảo|^tham\s+khảo$|^参考(文献|资料)|^references?$", re.I)
@@ -105,6 +106,9 @@ PATTERNS = [re.compile(p) for p in (
     r"^跳转到：",
     r"^文章录入[：:]",                        # wujue.com editor credit "文章录入：管理员 责任编辑：…"
     r"^\d+个分类:",
+    r"^发表于\s*\d{4}-\d{1,2}-\d{1,2}",          # 120ask follow-up question timestamp
+    r"^\d+条追问$",                           # ask.39 follow-up counter; the follow-up itself ("追问： …") stays
+    r"^\S{1,12}医生推荐$",                    # youlai box "眼科医生推荐" after the article
     r"^出自A\+医学百科",
     r"^关于“.{1,60}”的留言",
     r"^如您发现信息有误",

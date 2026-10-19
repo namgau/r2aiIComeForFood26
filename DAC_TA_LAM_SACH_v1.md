@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.11
+# Đặc tả làm sạch và trích xuất – v1.12
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
@@ -127,6 +127,7 @@ Ghi chú: các nhận định về cấu trúc trang dưới đây là **giả t
 - **IP nhà NT (VNPT) đang bị một số nơi gắn cờ** (NCBI, WAF của familydoctor), có thể do IP dùng chung của nhà mạng. Nếu domain nào báo 403 bất thường, thử lại khi bật WARP trước khi kết luận là bị chặn.
 - Wayback Machine không lưu các trang đã thử của ba domain này.
 - Mỗi URL không lấy được vẫn có một dòng trong `crawl_status` (`status=blocked` hoặc `http_error`) để biết độ phủ.
+- **[19/10] Các subdomain bài viết của 39.net** (`care`, `fk`, `heart`, `baby`, `nk`, `cancer`, `tnb`, `woman`, `food`, `ek`, `man`, `shen`, `gan`, `wei`, `sj`, `fitness`, `gk`, `pf`, `gc`, `byby`): khi crawl nhanh, site trả trang xác minh `image.39.net/verify.html` với HTTP 200. Tới 19/10 có **9.310 trang** như vậy bị ghi `ok`. Từ máy NT, các URL này vẫn mở ra bài thật. Cách xử lý: coi là `blocked` (mục 7), crawl lại chậm.
 
 ## 6. Thứ tự ưu tiên viết luật riêng (wave)
 
@@ -145,7 +146,7 @@ Thứ tự trong wave 1 (theo số URL): pubmed (API) → suckhoecongdongonline.
 | HTTP 200 nhưng nội dung là "không tìm thấy / 404 / 页面不存在 / 该问题已被删除" | `soft_404` |
 | vinmec trả **hộp chọn ngôn ngữ** thay cho bài: có câu `Unfortunately, the content on this page is not available in English`, tiêu đề chỉ còn tên site, không có `div#main-article` (slide Mentor 12/10, trang 13) | `soft_404`; tải lại với `Accept-Language: vi` |
 | Chuyển hướng về trang chủ hoặc trang danh sách | `soft_404` |
-| Trang captcha, xác minh, chặn bot | `blocked` |
+| Trang captcha, xác minh, chặn bot. Ví dụ 39.net: `final_url` là `https://image.39.net/verify.html?referer=…`, trang khoảng 2,3KB, tiêu đề và văn bản chỉ còn `39健康` | `blocked`; crawler ghi `status=blocked` (không phải `ok`) để crawl lại |
 | HTML có nhưng thân bài rỗng, nội dung nạp bằng JavaScript | `js_required` |
 | Văn bản sau trích < ngưỡng `short` (khởi điểm 200 ký tự, NT chốt) | `short` |
 | Tỉ lệ ký tự lỗi encoding cao | `encoding_error` |
@@ -192,3 +193,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1.9 (18/10/2026): `postfilter.py` bỏ thêm hộp tin liên quan chèn trong bài (≥ 2 cặp tiêu đề + sapo bị cắt bằng `...` ở cuối bài), khối quảng bá app và dòng tác giả / chuyên khoa / ngày đăng của youmed, shortcode WordPress chưa render, hộp và nhãn `疾病百科`, thẻ bác sĩ tên dài, dòng thẻ chủ đề của ask.39. Xem `reviews/2026-10-18_v3_gold2.md` mục 9.
 - v1.10 (19/10/2026): `crawl/container_hints.csv` thêm hint cho 26 domain chưa có hint, mỗi domain có ≥ 1.000 URL (khoảng 95K URL), và nhận 4 hint trước đây ghi đè trong notebook (jbk.39, msdmanuals, phunusuckhoe, familydoctor). `postfilter.py` giữ dòng `Ngày tham khảo: …` / `Ngày truy cập: …` trong tài liệu tham khảo. Xem `reviews/2026-10-18_v3_1951.md` mục 11.
 - v1.11 (19/10/2026): bộ chuẩn 3 (24 trang, `D:/r2ai_data/gold3`). Hints thêm `also` sapo cho qdnd, hint cho baothanhhoa, wujue và 16 domain con 39.net cùng mẫu `div.art_content`. `postfilter.py` bỏ hộp "HỆ THỐNG BỆNH VIỆN ĐA KHOA TÂM ANH" và danh sách địa chỉ sau nó, dòng "Cập nhật lần cuối: …", dòng "… nguồn ưu tiên trên Google …", dòng người nhập bài `文章录入：` của wujue. Xem `reviews/2026-10-18_v3_1951.md` mục 12.
+- v1.12 (19/10/2026): duyệt mẫu thử 2 (40K). Hints thêm `120ask.com` (`div.b_askcont` + `div.b_anscont_cont`) và `jb39.com`. `postfilter.py` bỏ nút `投诉`, danh sách `其他类似问题`, dòng `发表于 …` của 120ask; dòng `N条追问`, `回复追问：`, `取消 提交` của ask.39; hộp `…医生推荐` của youlai. Trang xác minh của 39.net là `blocked` (mục 5.7, 7). Xem `reviews/2026-10-19_v3_sample2.md`.
