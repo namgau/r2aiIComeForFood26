@@ -40,7 +40,8 @@ PAIR_LABELS = {"作者": 1, "评论": 1, "Đã kiểm duyệt nội dung": 1}
 # after these markers, following short blocks are a link list until a long block appears
 LIST_MARKERS = {"最受欢迎育儿热文", "其他人还在看", "Có thể bạn quan tâm", "Xem thêm:", "Xem thêm", "Tin liên quan",
                 "TIN LIÊN QUAN", "Bài viết liên quan", "Cùng chuyên mục", "相关推荐", "推荐搜索", "精彩推荐", "相关文章推荐",
-                "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN"}
+                "Các bài viết liên quan", "NỘI DUNG LIÊN QUAN",
+                "HỆ THỐNG BỆNH VIỆN ĐA KHOA TÂM ANH"}   # tamanhhospital address/hotline box at the end of each post
 # reference sections are content even though their items look like links
 REF_HEADING = re.compile(r"^(nguồn|tài liệu)\s+tham\s+khảo|^tham\s+khảo$|^参考(文献|资料)|^references?$", re.I)
 
@@ -71,8 +72,9 @@ PATTERNS = [re.compile(p) for p in (
     r"^→\s",
     # dates / bylines glued to dates
     r"^•?\s*\d{1,2}/\d{1,2}/\d{4}(\s+\d{1,2}:\d{2})?$",
-    r"^Cập nhật:\s*\d",
-    r"^[^\d\s][^\d]{1,30}\d{1,2}/\d{1,2}/\d{4}$",
+    r"^Cập nhật( lần cuối)?:?\s*\d",
+    r"(?i)nguồn ưu tiên trên Google",       # "Chọn Bệnh viện ... làm nguồn ưu tiên trên Google tìm kiếm" (tamanh, tuoitre, vnexpress)
+    r"^(?!Ngày (tham khảo|truy cập))[^\d\s][^\d]{1,30}\d{1,2}/\d{1,2}/\d{4}$",   # a reference's access date stays
     r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$",
     r"^\w?\*{3,}\w?\s+\d{4}-\d{2}-\d{2}",       # ask.39 asker "a******5 2014-03-11 14:16"
     r"^(www\.)?[\w-]+(\.[\w-]+)+\s+\d{4}-\d{1,2}-\d{1,2}",  # "www.cnkang.com 2015-8-8 互联网"
@@ -101,6 +103,7 @@ PATTERNS = [re.compile(p) for p in (
     r"^中国领先的健康门户网站",
     r"未经(书面)?授权请勿转载。?$",
     r"^跳转到：",
+    r"^文章录入[：:]",                        # wujue.com editor credit "文章录入：管理员 责任编辑：…"
     r"^\d+个分类:",
     r"^出自A\+医学百科",
     r"^关于“.{1,60}”的留言",
