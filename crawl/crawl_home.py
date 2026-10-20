@@ -3,7 +3,7 @@
 nhathuoclongchau.com.vn and tamanhhospital.vn answer 403 to the crawler on Colab/VPS but 200 from a
 Vietnamese home IP with the same httpx client and headers (checked 20/10). This script fetches their
 URLs politely and writes:
-    <out>/html/home_shard_NNNNN.jsonl.zst  one JSON line per 200 response, same fields as the main
+    <out>/html/<prefix>_shard_NNNNN.jsonl.zst  one JSON line per 200 response, same fields as the main
                                            crawler: id, final_url, http_code, content_type, encoding, body_b64
     <out>/status.csv                       crawl_status columns + shard_file, to merge into status.duckdb
                                            (several rows per id are possible: the last one wins)
@@ -45,7 +45,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
-import pyarrow.parquet as pq
 import zstandard as zstd
 from charset_normalizer import from_bytes
 
@@ -55,7 +54,6 @@ HEADERS = {
                   "Chrome/129.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "vi-VN,vi;q=0.9,zh-CN;q=0.8,zh;q=0.7,en-US;q=0.6,en;q=0.5",
-    "Accept-Encoding": "gzip, deflate, br",
     "Referer": "https://www.google.com/",
     "Sec-Ch-Ua": '"Google Chrome";v="129", "Not=A?Brand";v="8", "Chromium";v="129"',
     "Sec-Ch-Ua-Mobile": "?0",
@@ -72,6 +70,11 @@ GONE_CODES = {404, 410}
 RETRY_DELAYS = [5, 30]
 PAUSES = [600, 1800, 3600, 3600]
 SHARD_RECORDS = 2000
+try:  # brotli is optional: without it the site sends gzip, which httpx always decodes
+    import brotli  # noqa: F401
+    HEADERS["Accept-Encoding"] = "gzip, deflate, br"
+except ImportError:
+    HEADERS["Accept-Encoding"] = "gzip, deflate"
 _CHARSET = re.compile(r"charset=[\"']?([\w-]+)", re.I)
 
 log = logging.getLogger("crawl_home")
@@ -101,12 +104,13 @@ def challenge_reason(url: str, final_url: str, n_bytes: int) -> str | None:
 class Output:
     """Streams 200 responses into zstd shards; status rows of a shard are written once it is closed."""
 
-    def __init__(self, out: Path):
+    def __init__(self, out: Path, prefix: str = "home"):
         self.dir = out / "html"
         self.dir.mkdir(parents=True, exist_ok=True)
         for tmp in self.dir.glob("*.tmp"):
             tmp.unlink()  # an unfinished shard of a crashed run: its URLs have no status row, so they rerun
-        done = [int(p.name.split("_")[2].split(".")[0]) for p in self.dir.glob("home_shard_*.jsonl.zst")]
+        self.prefix = prefix  # another machine uses its own prefix, so shard names never collide
+        done = [int(p.name.split("_shard_")[1].split(".")[0]) for p in self.dir.glob(f"{prefix}_shard_*.jsonl.zst")]
         self.idx = max(done, default=-1) + 1
         self.status_path = out / "status.csv"
         new = not self.status_path.exists()
@@ -122,7 +126,7 @@ class Output:
         self._open()
 
     def _open(self):
-        self.name = f"home_shard_{self.idx:05d}.jsonl.zst"
+        self.name = f"{self.prefix}_shard_{self.idx:05d}.jsonl.zst"
         self.fh = open(self.dir / (self.name + ".tmp"), "wb")
         self.writer = self.cctx.stream_writer(self.fh)
         self.pending: list[dict] = []
@@ -162,11 +166,14 @@ class Output:
 class Domain:
     """Token bucket + block state shared by the workers of one domain."""
 
-    def __init__(self, name: str, rate: float):
+    def __init__(self, name: str, rate: float, ramp: tuple[float, float, float] | None = None):
         self.name, self.base_rate = name, rate
         self.lock = threading.Lock()
         self.next_at = time.monotonic()
-        self.half_until = 0.0
+        # start at half rate: a fresh client without the site's cookies got blocked within minutes at full rate
+        self.half_until = 0.0 if ramp else time.monotonic() + 1800
+        self.ramp = ramp  # (start rate, step, seconds per step): rise slowly towards rate while not blocked
+        self.ramp_t0 = time.monotonic()
         self.paused_until = 0.0
         self.failed_probes = 0
         self.stopped = False
@@ -175,7 +182,12 @@ class Domain:
         self.recent: deque = deque(maxlen=200)
 
     def rate(self) -> float:
-        return self.base_rate / 2 if time.monotonic() < self.half_until else self.base_rate
+        now = time.monotonic()
+        rate = self.base_rate
+        if self.ramp:
+            start, step, every = self.ramp
+            rate = min(rate, start + step * int((now - self.ramp_t0) // every))
+        return rate / 2 if now < self.half_until else rate
 
     def wait_turn(self, stop: threading.Event) -> bool:
         while not stop.is_set() and not self.stopped:
@@ -288,6 +300,7 @@ def handle_block(dom: Domain, client: httpx.Client, stop: threading.Event) -> bo
     if resp is not None and resp.status_code == 200 and not is_block(resp):
         with dom.lock:
             dom.failed_probes = 0
+            dom.ramp_t0 = time.monotonic()  # climb again from the start rate
         log.info(f"{dom.name}: recovered after pause")
     return True
 
@@ -304,7 +317,12 @@ def read_ids(path: str) -> set[int]:
 
 def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path,
                skip_files: list[str], part: tuple[int, int] | None, part_domains: list[str]) -> dict[str, deque]:
-    t = pq.read_table(corpus, columns=["id", "url"]).to_pylist()
+    if corpus.endswith(".csv"):  # a CSV id,url list needs no pyarrow on a machine with a very new Python
+        with open(corpus, encoding="utf-8") as f:
+            t = [{"id": int(r["id"]), "url": r["url"]} for r in csv.DictReader(f)]
+    else:
+        import pyarrow.parquet as pq
+        t = pq.read_table(corpus, columns=["id", "url"]).to_pylist()
     host = lambda u: (urlparse(u).hostname or "").lower().removeprefix("www.")  # noqa: E731
     skip: set[int] = set()
     for f in skip_files:
@@ -342,9 +360,15 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="URLs per domain, for a trial run")
     ap.add_argument("--skip-ids", nargs="*", default=[], help="CSV (id column) or id-per-line files to skip")
     ap.add_argument("--part", help="K/N: only ids with id %% N == K, to split the work between machines")
+    ap.add_argument("--pauses", nargs="*", type=int, default=[10, 30, 60, 60],
+                    help="minutes to pause after each block; give none to stop the domain at the first block")
+    ap.add_argument("--ramp", nargs=3, type=float, metavar=("START", "STEP", "MINUTES"),
+                    help="start at START req/s and add STEP every MINUTES while not blocked, up to --rate")
+    ap.add_argument("--shard-prefix", default="home", help="shard file prefix, one per machine")
     ap.add_argument("--part-domains", nargs="+", default=["nhathuoclongchau.com.vn"], help="domains --part applies to")
     args = ap.parse_args()
     part = tuple(int(x) for x in args.part.split("/")) if args.part else None
+    PAUSES[:] = [m * 60 for m in args.pauses]
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "STOP").unlink(missing_ok=True)  # left over from the previous clean stop
@@ -361,9 +385,10 @@ def main():
         queues = {d: deque(list(q)[:args.limit]) for d, q in queues.items()}
     log.info("queue: " + ", ".join(f"{d} {len(q)}" for d, q in queues.items()))
 
-    out = Output(args.out)
+    out = Output(args.out, args.shard_prefix)
     stop = threading.Event()
-    domains = {d: Domain(d, rates[d]) for d in queues}
+    ramp = (args.ramp[0], args.ramp[1], args.ramp[2] * 60) if args.ramp else None
+    domains = {d: Domain(d, rates[d], ramp) for d in queues}
     threads, clients = [], []
     for d, q in queues.items():
         for _ in range(args.workers):
