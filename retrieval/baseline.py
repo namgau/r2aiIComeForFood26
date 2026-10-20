@@ -32,6 +32,14 @@ from score_submission import score_query  # noqa: E402
 
 _WORD = re.compile(r"\w+")
 RRF_K = 60
+# the PyTorch weights only; the repo also holds a 2.2GB ONNX copy we do not use
+BGE_M3_FILES = ["*.json", "*.bin", "*.pt", "*.model", "1_Pooling/*"]
+
+
+def bge_m3():
+    from FlagEmbedding import BGEM3FlagModel
+    from huggingface_hub import snapshot_download
+    return BGEM3FlagModel(snapshot_download("BAAI/bge-m3", allow_patterns=BGE_M3_FILES), use_fp16=True)
 
 
 def load_chunks(path: str) -> dict[str, list]:
@@ -53,11 +61,10 @@ def vi_tokens(text: str) -> list[str]:
 
 
 def cmd_encode(args) -> None:
-    from FlagEmbedding import BGEM3FlagModel
     c = load_chunks(args.chunks)
     texts = [embed_text(c, i) for i in range(len(c["text"]))]
     order = np.argsort([len(t) for t in texts])[::-1]  # long first: padding waste stays low
-    model = BGEM3FlagModel("BAAI/bge-m3", use_fp16=True)
+    model = bge_m3()
     t0 = time.time()
     vecs = model.encode([texts[i] for i in order], batch_size=args.batch, max_length=args.max_length,
                         return_dense=True, return_sparse=False)["dense_vecs"]
@@ -80,7 +87,6 @@ def rrf(rankings: list[np.ndarray], n: int) -> np.ndarray:
 def cmd_run(args) -> None:
     import bm25s
     import torch
-    from FlagEmbedding import BGEM3FlagModel
 
     c = load_chunks(args.chunks)
     ids = json.loads((Path(args.index) / "chunk_ids.json").read_text(encoding="utf-8"))
@@ -96,7 +102,7 @@ def cmd_run(args) -> None:
     bm.index([vi_tokens(embed_text(c, i)) for i in vi_idx], show_progress=False)
 
     dense = torch.from_numpy(np.load(Path(args.index) / "dense.npy")).cuda()
-    model = BGEM3FlagModel("BAAI/bge-m3", use_fp16=True)
+    model = bge_m3()
     qv = model.encode([q["query"] for q in queries], batch_size=32, max_length=512)["dense_vecs"]
     qv = torch.from_numpy(np.asarray(qv, dtype=np.float16)).cuda()
 

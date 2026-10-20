@@ -35,18 +35,30 @@ So với bản sáng 20/10 (`reviews/2026-10-20_v3_sample2_rerun.md`):
 
 1. Mục 2.1 và 2.2: hôm nay.
 2. **Chạy toàn bộ shard bằng build v26**, vẫn qua `check_gate`. Báo cáo các file như bản 40K: `extraction_summary`, `missing`, `db_status_mismatch`, `domain_quality`, `duplicate_text_groups`, `offset_errors`.
-3. Crawl:
-   - **Bỏ nhathuoclongchau.com.vn và tamanhhospital.vn khỏi crawler.** Hai domain này chặn IP Colab/VPS, còn IP nhà NT vào được với đúng client `httpx` và header của mày. NT đang crawl ở nhà (mục 4).
-   - 39.net: crawl lại 9.027 id với 1 request/giây.
-   - 120ask: đồng bộ shard và `status.duckdb` từ VPS lên Drive.
-   - `pmc-ecm-healthblog.beta.pharmacity.io` (5.333): trình duyệt thật cũng bị 403 → ghi `blocked`, thôi crawl.
-   - `article.iiyi.com`: 521 (máy chủ gốc chết) → mỗi ngày thử lại một lần, không cần hơn.
-   - `vov.vn` (9.784): 403 với `httpx` cả từ IP nhà; cần Chrome headless. NT làm sau Long Châu.
+3. Crawl. **Chưa xong 1,2 triệu URL**: `status.duckdb` lúc 19:35 ngày 20/10 có 803.233/1.220.598 `ok` (65,8%). Crawler báo "xong" chỉ là hết hàng đợi của lần chạy đó. Mỗi lần chạy xong, xem trạng thái theo domain bằng đoạn code ở mục 5. Việc còn lại, theo thứ tự:
+
+   | Domain | Còn thiếu | Việc |
+   |---|---|---|
+   | **PubMed** | **khoảng 225.000** | Drive `crawl/pubmed/` mới có 15 batch × 1.000 bài (16/10). Đây là 20% corpus và là toàn bộ phần tiếng Anh. Europe PMC `searchPOST` 1.000 PMID mỗi request, khoảng 225 request. Có rồi mà chưa đẩy thì đẩy lên, chưa có thì chạy ngay |
+   | 120ask | 61.932 `pending` | Đồng bộ shard và `status.duckdb` từ VPS lên Drive |
+   | 39.net (20 subdomain) | khoảng 9.000 | Crawl lại 9.027 id đã đặt lại, 1 request/giây |
+   | vov.vn | 9.784 | `httpx` bị 403 ở mọi IP. Thử Playwright Chrome headless, khoảng 1 trang mỗi 2 giây. Không được thì báo NT |
+   | suckhoedoisong.vn, thanhnien.vn | 250 | Lỗi HTTP/2 `StreamReset`: chạy lại với `http2=False` |
+   | pmc-ecm-healthblog.beta.pharmacity.io | 5.333 | Bỏ: trình duyệt thật cũng bị 403 |
+   | article.iiyi.com, bingli.iiyi.com | 734 | 521, máy chủ gốc chết: mỗi ngày thử lại một lần |
+   | nhathuoclongchau.com.vn, tamanhhospital.vn | | **Bỏ khỏi crawler**, NT crawl ở nhà (mục 4). 4.000 `blocked` 403 trong DB của mày là nhathuoclongchau, lần chạy 18:11–19:15 ngày 20/10 |
+   | zysjonline.com | 6.591 | Không crawl: NT có bản dump chính thức |
+
+   Lỗi 404 rải rác (khoảng 200) và 102 URL thaythuocvietnam trỏ thẳng tới file ảnh: không cần làm gì.
 4. T2.2 `textproc/`: hạn 21/10 (`PHAN_CONG.md`).
 
 ## 4. Shard NT crawl ở nhà
 
-NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL tamanhhospital (các id chưa `ok` trong DB ngày 19/10). Ước tính xong trong khoảng một ngày. Xong NT đưa lên Drive `crawl/html_home/`:
+NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL tamanhhospital (các id chưa `ok` trong DB ngày 19/10).
+- tamanhhospital: xong 20/10, 3.821 trang `ok`, 2 trang 404.
+- nhathuoclongchau: Cloudflare chặn IP khi vượt khoảng 1.800 request/giờ. Mỗi lần chặn kéo dài 20–40 phút, và tính cả request bị 403. NT chạy 0,4 request/giây, dự kiến xong 22–23/10.
+
+Xong NT đưa lên Drive `crawl/html_home/`:
 
 - `home_shard_NNNNN.jsonl.zst`: mỗi file 2.000 bản ghi, **đúng 6 trường như crawler của mày** (`id`, `final_url`, `http_code`, `content_type`, `encoding`, `body_b64`). NT đã thử đọc bằng đúng cách notebook đọc.
 - `status.csv`: các cột của `crawl_status` cộng thêm `shard_file`. Một id có thể có nhiều dòng; **lấy dòng cuối**. Dòng thiếu `status` là dòng bị cắt khi mất điện, bỏ qua.
@@ -55,3 +67,26 @@ Mày gộp:
 - chép shard vào `crawl/html/`, đổi tên theo số shard tiếp theo của mày;
 - cập nhật `status.duckdb` bằng dòng cuối của mỗi id, cột `shard` lấy số shard mới;
 - trích bằng build v26 như mọi shard khác. Hints của hai domain đã có trong `crawl/container_hints.csv`.
+
+## 5. Xem trạng thái crawl theo domain
+
+Chép file DB ra trước rồi mở chế độ chỉ đọc. Mở thẳng file đang được crawler giữ thì sẽ bị khóa. Có file `.wal` đi kèm thì chép luôn.
+
+```python
+import duckdb, shutil, os
+src = '/content/drive/MyDrive/r2ai_data/crawl/status.duckdb'
+shutil.copy(src, '/content/status_copy.duckdb')
+if os.path.exists(src + '.wal'):
+    shutil.copy(src + '.wal', '/content/status_copy.duckdb.wal')
+con = duckdb.connect('/content/status_copy.duckdb', read_only=True)
+con.sql("""
+    SELECT regexp_replace(lower(split_part(url, '/', 3)), '^www[.]', '') AS domain,
+           count(*) AS total,
+           sum((status = 'ok')::int) AS ok,
+           sum((status <> 'ok')::int) AS not_ok,
+           string_agg(DISTINCT status || coalesce(':' || CAST(http_code AS INT), ''), ' ') AS statuses
+    FROM crawl_status
+    GROUP BY 1 HAVING not_ok > 0
+    ORDER BY not_ok DESC
+""").show(max_rows=80)
+```
