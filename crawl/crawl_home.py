@@ -18,8 +18,8 @@ Staying unbanned:
 - robots.txt of both sites allows the article paths (checked 20/10)
 
 Resumable: status rows of fetched pages are written only after their shard is closed, so a crash or a
-STOP loses at most the open shard, whose URLs are fetched again on the next run. Create <out>/STOP to
-stop cleanly.
+shutdown loses at most the open shard, whose URLs are fetched again on the next run. Create <out>/STOP
+to stop cleanly (the open shard is closed, nothing is lost); rerun the same command to continue.
 
 Usage:
     python crawl/crawl_home.py --corpus D:/r2ai_data/raw/links_corpus_vi_en_zh.parquet \
@@ -110,7 +110,10 @@ class Output:
         self.idx = max(done, default=-1) + 1
         self.status_path = out / "status.csv"
         new = not self.status_path.exists()
+        cut = not new and self.status_path.stat().st_size and not self.status_path.read_bytes().endswith(b"\n")
         self.status_f = open(self.status_path, "a", newline="", encoding="utf-8")
+        if cut:
+            self.status_f.write("\n")  # the last row was cut by a power loss: start the next one on a new line
         self.status = csv.DictWriter(self.status_f, fieldnames=STATUS_COLS)
         if new:
             self.status.writeheader()
@@ -301,7 +304,8 @@ def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path
         last: dict[int, dict] = {}
         with open(status_path, encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                last[int(r["id"])] = r
+                if (r.get("id") or "").isdigit() and r.get("status"):  # a row cut by a power loss is skipped
+                    last[int(r["id"])] = r
         # finished: a page, a gone page, or a URL-level refusal; domain blocks and timeouts rerun
         skip |= {i for i, r in last.items() if r["status"] in ("ok", "non_html", "empty", "http_error", "blocked")}
     queues = {d: deque() for d in domains}
@@ -324,10 +328,14 @@ def main():
     args = ap.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "STOP").unlink(missing_ok=True)  # left over from the previous clean stop
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
                         handlers=[logging.FileHandler(args.out / "crawl.log", encoding="utf-8"),
                                   logging.StreamHandler()])
     logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per request is too much for 80K URLs
+    if os.name == "nt":  # an overnight run must not stop when Windows sleeps on idle; the display may turn off
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
     rates = {d: float(r) for d, r in (x.split("=") for x in args.rate)}
     queues = load_queue(args.corpus, list(rates), args.status_db, args.out)
     if args.limit:

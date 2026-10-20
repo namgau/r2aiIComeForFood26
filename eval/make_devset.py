@@ -219,11 +219,12 @@ Ví dụ câu hỏi thật của người dùng (chỉ để học văn phong, c
 VERIFY_SCHEMA = {
     "type": "object",
     "properties": {
+        "health_question": {"type": "boolean"},
         "self_contained": {"type": "boolean"},
         "answered": {"type": "string", "enum": ["full", "partial", "no"]},
         "paragraphs": {"type": "array", "items": {"type": "integer"}, "maxItems": 4},
     },
-    "required": ["self_contained", "answered", "paragraphs"],
+    "required": ["health_question", "self_contained", "answered", "paragraphs"],
 }
 
 VERIFY_PROMPT = """Câu hỏi: {question}
@@ -233,6 +234,7 @@ Tiêu đề trang: {title}
 {passage}
 
 Trả lời bằng JSON:
+- health_question: true nếu đây là câu hỏi về sức khỏe mà người bệnh hay người nhà sẽ hỏi (bệnh, triệu chứng, thuốc, xét nghiệm, chăm sóc, dinh dưỡng); false nếu hỏi về sự kiện, cơ sở y tế, chính sách, số liệu, giá cả.
 - self_contained: true nếu người chưa đọc đoạn trích vẫn hiểu câu hỏi đang hỏi về bệnh, triệu chứng, thuốc, xét nghiệm hay hoàn cảnh cụ thể nào; false nếu câu hỏi mơ hồ hoặc nhắc tới "bài viết", "đoạn trên".
 - answered: "full" nếu đoạn trích trả lời đủ ý chính của câu hỏi, "partial" nếu chỉ một phần, "no" nếu không trả lời.
 - paragraphs: số thứ tự các đoạn con chứa câu trả lời (rỗng nếu answered = "no")."""
@@ -324,6 +326,8 @@ def cmd_build(args) -> None:
                 why = "too_short"
             elif _REFERS.search(text):
                 why = "refers_to_passage"
+            elif not v.get("health_question", True):
+                why = "not_health_question"
             elif not v["self_contained"]:
                 why = "not_self_contained"
             elif v["answered"] != "full":
