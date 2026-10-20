@@ -12,3 +12,12 @@ Mỗi nguồn ngoài dùng trong pipeline phải có một dòng ở đây (quy 
 | ICD-10 tiếng Trung: 医保版 v2.0 (国家医疗保障局), 国标 2020 对照, 中医疾病/证候分类与代码 (GB/T 15657) | Bản sao bảng chính thức trên https://gitee.com/DoctorLi2023/icd-10 | Bảng của cơ quan nhà nước TQ; bản sao không chính thức, cần đối chiếu nếu dùng làm chuẩn | 14/10/2026 | Tên bệnh tiếng Trung, 34.854 tên chẩn đoán chi tiết, mã Đông y (`terms/icd10_zh.py`) |
 | Wikidata | https://query.wikidata.org | CC0 | 14/10/2026 | Tên và tên gọi khác vi/en/zh của mục có mã MeSH, ICD-10, ATC (`terms/wikidata_terms.py`) |
 | NCBI E-utilities (EFetch) | https://www.ncbi.nlm.nih.gov/books/NBK25497/ | Chính sách sử dụng của NCBI (≤ 3 request/giây, 10 nếu có API key) | thử 14/10/2026 | Nguồn PubMed thay thế, giữ đúng thứ tự từ khóa |
+
+## Mô hình
+
+Luật BTC: chỉ mô hình mở, ≤ 15B tham số, phát hành trước 01/08/2026.
+
+| Mô hình | URL | License | Phát hành / tham số | Dùng để |
+|---|---|---|---|---|
+| Qwen3.5-9B (bản GGUF Q4_K_M của unsloth, chạy bằng llama.cpp) | https://huggingface.co/Qwen/Qwen3.5-9B | Apache 2.0 | 27/02/2026 / 9,65B | Sinh và kiểm câu hỏi cho dev set tổng hợp (`eval/make_devset.py`) |
+| BGE-M3 | https://huggingface.co/BAAI/bge-m3 | MIT | 01/2024 / 568M | Embedding dense cho retrieval (`retrieval/baseline.py`) |
