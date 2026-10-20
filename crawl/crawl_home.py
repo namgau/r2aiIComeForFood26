@@ -3,7 +3,7 @@
 nhathuoclongchau.com.vn and tamanhhospital.vn answer 403 to the crawler on Colab/VPS but 200 from a
 Vietnamese home IP with the same httpx client and headers (checked 20/10). This script fetches their
 URLs politely and writes:
-    <out>/html/home_shard_NNNNN.jsonl.zst  one JSON line per 200 response, same fields as the main
+    <out>/html/<prefix>_shard_NNNNN.jsonl.zst  one JSON line per 200 response, same fields as the main
                                            crawler: id, final_url, http_code, content_type, encoding, body_b64
     <out>/status.csv                       crawl_status columns + shard_file, to merge into status.duckdb
                                            (several rows per id are possible: the last one wins)
@@ -101,12 +101,13 @@ def challenge_reason(url: str, final_url: str, n_bytes: int) -> str | None:
 class Output:
     """Streams 200 responses into zstd shards; status rows of a shard are written once it is closed."""
 
-    def __init__(self, out: Path):
+    def __init__(self, out: Path, prefix: str = "home"):
         self.dir = out / "html"
         self.dir.mkdir(parents=True, exist_ok=True)
         for tmp in self.dir.glob("*.tmp"):
             tmp.unlink()  # an unfinished shard of a crashed run: its URLs have no status row, so they rerun
-        done = [int(p.name.split("_")[2].split(".")[0]) for p in self.dir.glob("home_shard_*.jsonl.zst")]
+        self.prefix = prefix  # another machine uses its own prefix, so shard names never collide
+        done = [int(p.name.split("_shard_")[1].split(".")[0]) for p in self.dir.glob(f"{prefix}_shard_*.jsonl.zst")]
         self.idx = max(done, default=-1) + 1
         self.status_path = out / "status.csv"
         new = not self.status_path.exists()
@@ -122,7 +123,7 @@ class Output:
         self._open()
 
     def _open(self):
-        self.name = f"home_shard_{self.idx:05d}.jsonl.zst"
+        self.name = f"{self.prefix}_shard_{self.idx:05d}.jsonl.zst"
         self.fh = open(self.dir / (self.name + ".tmp"), "wb")
         self.writer = self.cctx.stream_writer(self.fh)
         self.pending: list[dict] = []
@@ -343,6 +344,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="URLs per domain, for a trial run")
     ap.add_argument("--skip-ids", nargs="*", default=[], help="CSV (id column) or id-per-line files to skip")
     ap.add_argument("--part", help="K/N: only ids with id %% N == K, to split the work between machines")
+    ap.add_argument("--shard-prefix", default="home", help="shard file prefix, one per machine")
     ap.add_argument("--part-domains", nargs="+", default=["nhathuoclongchau.com.vn"], help="domains --part applies to")
     args = ap.parse_args()
     part = tuple(int(x) for x in args.part.split("/")) if args.part else None
@@ -362,7 +364,7 @@ def main():
         queues = {d: deque(list(q)[:args.limit]) for d, q in queues.items()}
     log.info("queue: " + ", ".join(f"{d} {len(q)}" for d, q in queues.items()))
 
-    out = Output(args.out)
+    out = Output(args.out, args.shard_prefix)
     stop = threading.Event()
     domains = {d: Domain(d, rates[d]) for d in queues}
     threads, clients = [], []
