@@ -166,7 +166,8 @@ class Domain:
         self.name, self.base_rate = name, rate
         self.lock = threading.Lock()
         self.next_at = time.monotonic()
-        self.half_until = 0.0
+        # start at half rate: a fresh client without the site's cookies got blocked within minutes at full rate
+        self.half_until = time.monotonic() + 1800
         self.paused_until = 0.0
         self.failed_probes = 0
         self.stopped = False
