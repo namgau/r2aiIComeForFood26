@@ -49,7 +49,7 @@ So với bản sáng 20/10 (`reviews/2026-10-20_v3_sample2_rerun.md`):
 NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL tamanhhospital (các id chưa `ok` trong DB ngày 19/10). Ước tính xong trong khoảng một ngày. Xong NT đưa lên Drive `crawl/html_home/`:
 
 - `home_shard_NNNNN.jsonl.zst`: mỗi file 2.000 bản ghi, **đúng 6 trường như crawler của mày** (`id`, `final_url`, `http_code`, `content_type`, `encoding`, `body_b64`). NT đã thử đọc bằng đúng cách notebook đọc.
-- `status.csv`: các cột của `crawl_status` cộng thêm `shard_file`. Một id có thể có nhiều dòng; **lấy dòng cuối**.
+- `status.csv`: các cột của `crawl_status` cộng thêm `shard_file`. Một id có thể có nhiều dòng; **lấy dòng cuối**. Dòng thiếu `status` là dòng bị cắt khi mất điện, bỏ qua.
 
 Mày gộp:
 - chép shard vào `crawl/html/`, đổi tên theo số shard tiếp theo của mày;
