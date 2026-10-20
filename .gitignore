@@ -34,3 +34,7 @@ kho/
 
 # organizer slides and other documents
 *.pdf
+
+# home crawl output and URL lists (Long Chau)
+crawl_home*/
+longchau_ranked*.csv
