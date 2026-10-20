@@ -1,0 +1,17 @@
+{
+  "approved_by": "NT",
+  "approved_at": "2026-10-20",
+  "ready_for_40k": true,
+  "build": "2026-10-20-v25-gold-inheritance-audit-postfilter-v1.12",
+  "checked_run": "Drive reports/extract_gold{1,2,3}_latest, uploaded 2026-10-20 00:36 (same outputs as 00:24)",
+  "postfilter_sha1": "b949f9851a94fe894e62cd45be8c1dce4da0ef58",
+  "container_hints_sha1": "405ecc3099f7819cb6fb450992e1b7523334e2b3",
+  "rule": "every page of a domain: recall >= 0.99, junk <= 0.10, heading >= 0.9, required = 1.0; gold2 does not count verbatim author repeats (reviews/2026-10-18_v3_gold2.md section 3); pubmed is scored separately",
+  "gold_sets": {
+    "gold1": {"domains_passed": 32, "domains": 32, "docs": 43, "outputs_digest": "97ca02b70721334f0dab0f6102b2304d98195183"},
+    "gold2": {"domains_passed": 26, "domains": 26, "docs": 36, "outputs_digest": "fa9d8497e4bfe8322d1f4864d88314837e5902b0"},
+    "gold3": {"domains_passed": 24, "domains": 24, "docs": 24, "outputs_digest": "96efaf2ec257a596dc7c308e02098dcdc2421853"}
+  },
+  "digest": "eval/gold_gate.py outputs_digest(): sha1 over custom_cleaner_v3/<id>.json ordered by id, one line per doc: id, sha1(text), block type:char_start:char_end, sorted quality_flags",
+  "how_to_use": "Before cleaning the 40K sample, call eval/gold_gate.py check_gate(this file, {gold1: dir, gold2: dir, gold3: dir}, POSTFILTER_SHA1, CONTAINER_HINTS_SHA1). An empty list means the run reproduces the approved one. If the extractor output changes, NT re-scores and updates this file."
+}
