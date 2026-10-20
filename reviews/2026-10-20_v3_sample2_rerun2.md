@@ -69,27 +69,27 @@ NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL ta
 
 ### Mày crawl Long Châu cùng tao từ máy ở nhà
 
-Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề, chia đôi theo vị trí: tao lấy vị trí lẻ, mày lấy vị trí chẵn, nên cả hai đều lấy bài liên quan trước. NT gửi mày file `longchau_ranked_tv.csv` (38.057 URL).
+Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề, chia đôi theo vị trí: tao lấy vị trí chẵn, mày lấy vị trí lẻ, nên cả hai đều lấy bài liên quan trước. NT gửi mày file `longchau_ranked_tv.csv` (38.058 URL).
 
 1. Chỉ chạy trên **máy ở nhà mày**, mạng gia đình. Không Colab, VPS, VPN.
 2. Thử trước: `curl -s -o NUL -w "%{http_code}" -A "Mozilla/5.0" https://nhathuoclongchau.com.vn/`. Ra 200 mới chạy; ra 403 thì IP đó đang bị chặn.
 3. Pull repo. `pip install httpx brotli zstandard charset-normalizer`.
-4. Chạy, giữ nguyên tham số:
+4. Để `longchau_ranked_tv.csv` ở thư mục gốc repo rồi chạy, giữ nguyên tham số:
    ```
    python crawl/crawl_home.py --corpus longchau_ranked_tv.csv --out crawl_home_tv --rate nhathuoclongchau.com.vn=0.3 --ramp 0.05 0.025 20 --workers 1 --pauses --shard-prefix tv
    ```
    Bắt đầu 0,05 request/giây, 20 phút không bị chặn thì tăng thêm 0,025, tối đa 0,3. Bị chặn lần đầu là tự dừng hẳn. Hôm sau chạy lại đúng lệnh đó, nó tự tiếp từ chỗ dừng.
-5. Không sửa tốc độ, không chạy lại liên tục khi đang bị chặn. Xong đưa thư mục `crawl_home_tv` lên Drive `crawl/html_home_tv/`.
+5. Không sửa tốc độ, không chạy lại liên tục khi đang bị chặn. Xong đưa thư mục `crawl_home_tv` lên Drive `crawl/html_home_tv/`. Laptop thì để mở nắp và cắm sạc: script chỉ chặn máy tự ngủ khi để không, gập nắp là máy ngủ và crawl dừng.
 
 ### Cảnh báo chặn, áp dụng mọi domain
 
-- **Không gửi request nào tới nhathuoclongchau.com.vn từ Colab hay VPS.** Request bị 403 cũng bị tính, và mỗi lần chặn sau dễ dính hơn lần trước. Thêm `nhathuoclongchau.com.vn` vào `SKIP_DOMS` và **xóa cell đặt lại Long Châu về `pending`**. Cách duy nhất được phép là chạy `crawl/crawl_home.py` trên máy ở nhà mày như mục dưới.
+- **Không gửi request nào tới nhathuoclongchau.com.vn từ Colab hay VPS.** Request bị 403 cũng bị tính, và mỗi lần chặn sau dễ dính hơn lần trước. Thêm `nhathuoclongchau.com.vn` vào `SKIP_DOMS` và **xóa cell đặt lại Long Châu về `pending`**. Cách duy nhất được phép là chạy `crawl/crawl_home.py` trên máy ở nhà mày như mục trên.
 - **Domain nào bắt đầu trả 403/429 hàng loạt thì dừng domain đó ngay**, nghỉ vài tiếng rồi thử 1 request. Không retry liên tục, không tự đặt lại `blocked` về `pending` mỗi lần chạy.
 - 39.net: giữ 1 request/giây chung cho mọi subdomain. Thấy `verify.html` quay lại là dừng.
 - vov.vn (nếu thử Playwright): tối đa 1 trang mỗi 2 giây, dính 403 là dừng.
 - **Không dùng VPN, proxy hay đổi IP để lách chặn.** Site đã chặn có chủ ý thì lách là vi phạm, và IP đang dùng sẽ bị chặn lâu hơn.
 
-Xong NT đưa lên Drive `crawl/html_home/`:
+Xong NT đưa lên Drive `crawl/html_home_nt/`:
 
 - `home_shard_NNNNN.jsonl.zst`: mỗi file 2.000 bản ghi, **đúng 6 trường như crawler của mày** (`id`, `final_url`, `http_code`, `content_type`, `encoding`, `body_b64`). NT đã thử đọc bằng đúng cách notebook đọc.
 - `status.csv`: các cột của `crawl_status` cộng thêm `shard_file`. Một id có thể có nhiều dòng; **lấy dòng cuối**. Dòng thiếu `status` là dòng bị cắt khi mất điện, bỏ qua.
@@ -98,6 +98,8 @@ Mày gộp:
 - chép shard vào `crawl/html/`, đổi tên theo số shard tiếp theo của mày;
 - cập nhật `status.duckdb` bằng dòng cuối của mỗi id, cột `shard` lấy số shard mới;
 - trích bằng build v26 như mọi shard khác. Hints của hai domain đã có trong `crawl/container_hints.csv`.
+
+Shard `tv_shard_*` và `status.csv` trong `crawl_home_tv` của mày gộp y như vậy.
 
 ## 5. Xem trạng thái crawl theo domain
 

@@ -39,3 +39,7 @@ kho/
 *.duckdb.bak*
 *.duckdb.wal
 /.tmp_notebook_review/
+
+# home crawl output and URL lists (Long Chau)
+crawl_home*/
+longchau_ranked*.csv
