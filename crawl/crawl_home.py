@@ -166,12 +166,14 @@ class Output:
 class Domain:
     """Token bucket + block state shared by the workers of one domain."""
 
-    def __init__(self, name: str, rate: float):
+    def __init__(self, name: str, rate: float, ramp: tuple[float, float, float] | None = None):
         self.name, self.base_rate = name, rate
         self.lock = threading.Lock()
         self.next_at = time.monotonic()
         # start at half rate: a fresh client without the site's cookies got blocked within minutes at full rate
-        self.half_until = time.monotonic() + 1800
+        self.half_until = 0.0 if ramp else time.monotonic() + 1800
+        self.ramp = ramp  # (start rate, step, seconds per step): rise slowly towards rate while not blocked
+        self.ramp_t0 = time.monotonic()
         self.paused_until = 0.0
         self.failed_probes = 0
         self.stopped = False
@@ -180,7 +182,12 @@ class Domain:
         self.recent: deque = deque(maxlen=200)
 
     def rate(self) -> float:
-        return self.base_rate / 2 if time.monotonic() < self.half_until else self.base_rate
+        now = time.monotonic()
+        rate = self.base_rate
+        if self.ramp:
+            start, step, every = self.ramp
+            rate = min(rate, start + step * int((now - self.ramp_t0) // every))
+        return rate / 2 if now < self.half_until else rate
 
     def wait_turn(self, stop: threading.Event) -> bool:
         while not stop.is_set() and not self.stopped:
@@ -293,6 +300,7 @@ def handle_block(dom: Domain, client: httpx.Client, stop: threading.Event) -> bo
     if resp is not None and resp.status_code == 200 and not is_block(resp):
         with dom.lock:
             dom.failed_probes = 0
+            dom.ramp_t0 = time.monotonic()  # climb again from the start rate
         log.info(f"{dom.name}: recovered after pause")
     return True
 
@@ -352,10 +360,15 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="URLs per domain, for a trial run")
     ap.add_argument("--skip-ids", nargs="*", default=[], help="CSV (id column) or id-per-line files to skip")
     ap.add_argument("--part", help="K/N: only ids with id %% N == K, to split the work between machines")
+    ap.add_argument("--pauses", nargs="*", type=int, default=[10, 30, 60, 60],
+                    help="minutes to pause after each block; give none to stop the domain at the first block")
+    ap.add_argument("--ramp", nargs=3, type=float, metavar=("START", "STEP", "MINUTES"),
+                    help="start at START req/s and add STEP every MINUTES while not blocked, up to --rate")
     ap.add_argument("--shard-prefix", default="home", help="shard file prefix, one per machine")
     ap.add_argument("--part-domains", nargs="+", default=["nhathuoclongchau.com.vn"], help="domains --part applies to")
     args = ap.parse_args()
     part = tuple(int(x) for x in args.part.split("/")) if args.part else None
+    PAUSES[:] = [m * 60 for m in args.pauses]
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "STOP").unlink(missing_ok=True)  # left over from the previous clean stop
@@ -374,7 +387,8 @@ def main():
 
     out = Output(args.out, args.shard_prefix)
     stop = threading.Event()
-    domains = {d: Domain(d, rates[d]) for d in queues}
+    ramp = (args.ramp[0], args.ramp[1], args.ramp[2] * 60) if args.ramp else None
+    domains = {d: Domain(d, rates[d], ramp) for d in queues}
     threads, clients = [], []
     for d, q in queues.items():
         for _ in range(args.workers):
