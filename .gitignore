@@ -34,3 +34,8 @@ kho/
 
 # organizer slides and other documents
 *.pdf
+
+# Local crawler backups and temporary notebook test tools
+*.duckdb.bak*
+*.duckdb.wal
+/.tmp_notebook_review/

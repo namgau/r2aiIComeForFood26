@@ -146,3 +146,39 @@ async def fetch(client: httpx.AsyncClient, limiter: DomainLimiter, row) -> dict:
 - [ ] Sao lưu `status.duckdb` mỗi ngày.
 - [ ] Log tiến độ mỗi 5 phút.
 - [ ] Có bảng đếm theo domain để làm báo cáo ngày.
+
+## 8. Thu domain chặn script bằng Chrome thật (máy nhà)
+
+Kiểm 20/10/2026: `nhathuoclongchau.com.vn` trả 403 + trang challenge cho httpx, cho httpx giả
+header Chrome, và cho cả Chrome `--headless`. Cùng IP, Chrome có cửa sổ thì trang hiện bình
+thường. Nên bộ thu này (`crawl/crawl_browser.py`) điều khiển Chrome thật qua CDP, 1 tab, mỗi lần
+một trang. Bằng chứng chi tiết: `reviews/2026-10-20_longchau_access.md`.
+
+```bash
+pip install zstandard pyarrow charset-normalizer duckdb websocket-client
+
+# thử 5 trang trước:
+python crawl/crawl_browser.py --corpus <data>/raw/links_corpus_vi_en_zh.parquet \
+    --status-db <repo>/status.duckdb --out <data>/crawl_browser \
+    --rate nhathuoclongchau.com.vn=0.4 --limit 5
+
+# chạy thật (79.598 URL ≈ 55 giờ ở 0,4 trang/giây → chạy qua đêm, chia 2–3 đêm):
+python crawl/crawl_browser.py --corpus <data>/raw/links_corpus_vi_en_zh.parquet \
+    --status-db <repo>/status.duckdb --out <data>/crawl_browser \
+    --rate nhathuoclongchau.com.vn=0.4 --challenge-wait 180
+
+# hợp nhất shard + status vào pipeline chính (chạy lại được, không ghi đè id đã ok):
+python crawl/merge_browser_output.py --out <data>/crawl_browser \
+    --html-dir <data>/crawl/html --status-db <repo>/status.duckdb --dry-run
+```
+
+- Chrome mở cửa sổ thật trên màn hình (dùng profile riêng `--profile`, không ảnh hưởng Chrome
+  thường). Đừng tắt cửa sổ này trong lúc chạy.
+- Nếu thấy màn xác minh của Cloudflare thì **bấm xác minh trong vòng 180 giây** (`--challenge-wait`);
+  script tự nhận ra đã qua challenge và chạy tiếp. Sau 3 lần vẫn bị chặn thì domain dừng, nghỉ
+  10/30/60 phút rồi thử lại.
+- Dừng sạch: tạo file `STOP` trong thư mục `--out`, hoặc Ctrl-C. Shard đang mở vẫn được ghi,
+  chạy lại sẽ tự nối tiếp (id đã `ok` trong status.csv hoặc trong `status.duckdb` được bỏ qua).
+- Chỉ HTML 200 hợp lệ được lưu vào shard; challenge/body rỗng ghi `blocked`/`empty`.
+- Không hạ rate xuống thấp hơn 0,2 trang/giây và không chạy hai instance cùng lúc cho một domain:
+  chính việc bắn nhanh làm IP nhà bị gắn cờ, và sau đó cả Chrome thường cũng bị chặn.
