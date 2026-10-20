@@ -45,7 +45,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
-import pyarrow.parquet as pq
 import zstandard as zstd
 from charset_normalizer import from_bytes
 
@@ -55,7 +54,6 @@ HEADERS = {
                   "Chrome/129.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "vi-VN,vi;q=0.9,zh-CN;q=0.8,zh;q=0.7,en-US;q=0.6,en;q=0.5",
-    "Accept-Encoding": "gzip, deflate, br",
     "Referer": "https://www.google.com/",
     "Sec-Ch-Ua": '"Google Chrome";v="129", "Not=A?Brand";v="8", "Chromium";v="129"',
     "Sec-Ch-Ua-Mobile": "?0",
@@ -72,6 +70,11 @@ GONE_CODES = {404, 410}
 RETRY_DELAYS = [5, 30]
 PAUSES = [600, 1800, 3600, 3600]
 SHARD_RECORDS = 2000
+try:  # brotli is optional: without it the site sends gzip, which httpx always decodes
+    import brotli  # noqa: F401
+    HEADERS["Accept-Encoding"] = "gzip, deflate, br"
+except ImportError:
+    HEADERS["Accept-Encoding"] = "gzip, deflate"
 _CHARSET = re.compile(r"charset=[\"']?([\w-]+)", re.I)
 
 log = logging.getLogger("crawl_home")
@@ -306,7 +309,12 @@ def read_ids(path: str) -> set[int]:
 
 def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path,
                skip_files: list[str], part: tuple[int, int] | None, part_domains: list[str]) -> dict[str, deque]:
-    t = pq.read_table(corpus, columns=["id", "url"]).to_pylist()
+    if corpus.endswith(".csv"):  # a CSV id,url list needs no pyarrow on a machine with a very new Python
+        with open(corpus, encoding="utf-8") as f:
+            t = [{"id": int(r["id"]), "url": r["url"]} for r in csv.DictReader(f)]
+    else:
+        import pyarrow.parquet as pq
+        t = pq.read_table(corpus, columns=["id", "url"]).to_pylist()
     host = lambda u: (urlparse(u).hostname or "").lower().removeprefix("www.")  # noqa: E731
     skip: set[int] = set()
     for f in skip_files:
