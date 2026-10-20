@@ -56,7 +56,24 @@ So với bản sáng 20/10 (`reviews/2026-10-20_v3_sample2_rerun.md`):
 
 NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL tamanhhospital (các id chưa `ok` trong DB ngày 19/10).
 - tamanhhospital: xong 20/10, 3.821 trang `ok`, 2 trang 404.
-- nhathuoclongchau: Cloudflare chặn IP khi vượt khoảng 1.800 request/giờ. Mỗi lần chặn kéo dài 20–40 phút, và tính cả request bị 403. NT chạy 0,4 request/giây, dự kiến xong 22–23/10.
+- nhathuoclongchau: mới có 3.472 trang. Cloudflare chặn cả IP ("Sorry, you have been blocked", trang chủ cũng 403), và ngưỡng chặn tụt dần sau mỗi lần bị chặn:
+
+  | Lúc (20/10) | Tốc độ | Bị chặn sau khoảng |
+  |---|---|---|
+  | 20:15 | 1,4 request/giây | 1.500 trang |
+  | 20:46 | 0,5 request/giây | 300 trang |
+  | 23:01 | 0,44 request/giây | 134 trang |
+  | 23:50 | 0,2 request/giây | 120 trang |
+
+  Một IP nhà chỉ lấy được vài nghìn trang mỗi ngày, nên **không lấy hết 79.598 trang trước 31/10**. NT để IP nghỉ qua đêm, rồi crawl chậm theo thứ tự ưu tiên: URL nào có tiêu đề khớp với truy vấn của đề thì lấy trước. Mày tính phần Long Châu chỉ có một phần.
+
+### Cảnh báo chặn, áp dụng mọi domain
+
+- **Không gửi request nào tới nhathuoclongchau.com.vn từ máy nào**, kể cả Colab, VPS hay nhà mày. Request bị 403 cũng bị tính, và mỗi lần chặn sau dễ dính hơn lần trước. Thêm `nhathuoclongchau.com.vn` vào `SKIP_DOMS` và **xóa cell đặt lại Long Châu về `pending`**.
+- **Domain nào bắt đầu trả 403/429 hàng loạt thì dừng domain đó ngay**, nghỉ vài tiếng rồi thử 1 request. Không retry liên tục, không tự đặt lại `blocked` về `pending` mỗi lần chạy.
+- 39.net: giữ 1 request/giây chung cho mọi subdomain. Thấy `verify.html` quay lại là dừng.
+- vov.vn (nếu thử Playwright): tối đa 1 trang mỗi 2 giây, dính 403 là dừng.
+- **Không dùng VPN, proxy hay đổi IP để lách chặn.** Site đã chặn có chủ ý thì lách là vi phạm, và IP đang dùng sẽ bị chặn lâu hơn.
 
 Xong NT đưa lên Drive `crawl/html_home/`:
 
