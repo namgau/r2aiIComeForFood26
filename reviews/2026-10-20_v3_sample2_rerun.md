@@ -61,3 +61,17 @@ Chạy lại xong phải ra khoảng **30.224** doc có nội dung (29.056 + 1.1
    - xóa các thư mục gold trùng tên trên Drive;
    - logger đang in mỗi dòng 2 lần.
 5. NT duyệt lại số ở bước 2. Đạt thì **chạy 64 shard** bằng cùng build.
+
+## 4. Thứ tự ưu tiên đến 24/10
+
+Gộp mục 3 với giai đoạn 2 trong `PHAN_CONG.md`:
+
+| Thứ tự | Việc | Hạn |
+|---|---|---|
+| 1 | Mục 3 bước 1–3: sửa luật chọn HTML, chạy lại 40K, đẩy PR #7 | 20/10 |
+| 2 | Crawler: `verify.html` thành `blocked`, crawl lại 39.net; đồng bộ 120ask từ VPS | ≥ 95% URL đã thử: 22/10 |
+| 3 | T2.2 `textproc/` (tách từ VI/ZH/EN, `normalize_for_eval()`, unit test) | 21/10 |
+| 4 | Chạy 64 shard sau khi NT duyệt 40K | 23/10 |
+| 5 | T2.3 đẩy `docs/` lên HF private: bản 40K ngay khi NT duyệt, bản toàn bộ sau 64 shard | 24/10 |
+
+Việc 2 và 3 không cần chờ NT duyệt; làm trong lúc chờ.
