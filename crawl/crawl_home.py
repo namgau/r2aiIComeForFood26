@@ -264,14 +264,15 @@ def handle_block(dom: Domain, client: httpx.Client, stop: threading.Event) -> bo
     with dom.lock:
         if time.monotonic() < dom.paused_until:
             return True  # another worker already paused the domain
-        probe = dom.good_url
-    if probe is None:
-        return False
+        # before any page has worked in this run, the home page tells a blocked IP from a refused URL
+        probe = dom.good_url or f"https://{dom.name}/"
     stop.wait(5)
     resp, _ = fetch(client, probe)
     if resp is not None and resp.status_code == 200 and not is_block(resp):
         return False  # the site still serves us: only this URL is refused
     with dom.lock:
+        if time.monotonic() < dom.paused_until:
+            return True  # another worker saw the same block while we probed
         if dom.failed_probes >= len(PAUSES):
             dom.stopped = True
             log.error(f"{dom.name}: still blocked after {len(PAUSES)} pauses, stopping this domain")
@@ -291,10 +292,23 @@ def handle_block(dom: Domain, client: httpx.Client, stop: threading.Event) -> bo
     return True
 
 
-def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path) -> dict[str, deque]:
+def read_ids(path: str) -> set[int]:
+    """Ids from a CSV with an `id` column or from a file with one id per line."""
+    with open(path, encoding="utf-8-sig") as f:
+        first = f.readline().strip()
+        f.seek(0)
+        if "id" in first.split(","):
+            return {int(r["id"]) for r in csv.DictReader(f) if (r.get("id") or "").isdigit()}
+        return {int(x) for x in f.read().split() if x.isdigit()}
+
+
+def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path,
+               skip_files: list[str], part: tuple[int, int] | None, part_domains: list[str]) -> dict[str, deque]:
     t = pq.read_table(corpus, columns=["id", "url"]).to_pylist()
     host = lambda u: (urlparse(u).hostname or "").lower().removeprefix("www.")  # noqa: E731
     skip: set[int] = set()
+    for f in skip_files:
+        skip |= read_ids(f)  # pages another machine already has
     if status_db:
         import duckdb
         con = duckdb.connect(status_db, read_only=True)
@@ -306,12 +320,13 @@ def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path
             for r in csv.DictReader(f):
                 if (r.get("id") or "").isdigit() and r.get("status"):  # a row cut by a power loss is skipped
                     last[int(r["id"])] = r
-        # finished: a page, a gone page, or a URL-level refusal; domain blocks and timeouts rerun
-        skip |= {i for i, r in last.items() if r["status"] in ("ok", "non_html", "empty", "http_error", "blocked")}
+        # finished: a page or a gone page; refusals and timeouts are tried again on the next run
+        skip |= {i for i, r in last.items() if r["status"] in ("ok", "non_html", "empty", "http_error")}
     queues = {d: deque() for d in domains}
     for r in t:
         h = host(r["url"])
-        if h in queues and r["id"] not in skip:
+        mine = part is None or h not in part_domains or r["id"] % part[1] == part[0]
+        if h in queues and r["id"] not in skip and mine:
             queues[h].append({"id": r["id"], "url": r["url"]})
     return queues
 
@@ -325,7 +340,11 @@ def main():
                     help="domain=requests per second")
     ap.add_argument("--workers", type=int, default=2, help="connections per domain")
     ap.add_argument("--limit", type=int, default=0, help="URLs per domain, for a trial run")
+    ap.add_argument("--skip-ids", nargs="*", default=[], help="CSV (id column) or id-per-line files to skip")
+    ap.add_argument("--part", help="K/N: only ids with id %% N == K, to split the work between machines")
+    ap.add_argument("--part-domains", nargs="+", default=["nhathuoclongchau.com.vn"], help="domains --part applies to")
     args = ap.parse_args()
+    part = tuple(int(x) for x in args.part.split("/")) if args.part else None
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "STOP").unlink(missing_ok=True)  # left over from the previous clean stop
@@ -337,7 +356,7 @@ def main():
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
     rates = {d: float(r) for d, r in (x.split("=") for x in args.rate)}
-    queues = load_queue(args.corpus, list(rates), args.status_db, args.out)
+    queues = load_queue(args.corpus, list(rates), args.status_db, args.out, args.skip_ids, part, args.part_domains)
     if args.limit:
         queues = {d: deque(list(q)[:args.limit]) for d, q in queues.items()}
     log.info("queue: " + ", ".join(f"{d} {len(q)}" for d, q in queues.items()))
