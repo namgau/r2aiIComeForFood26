@@ -67,9 +67,23 @@ NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL ta
 
   Một IP nhà chỉ lấy được vài nghìn trang mỗi ngày, nên **không lấy hết 79.598 trang trước 31/10**. NT để IP nghỉ qua đêm, rồi crawl chậm theo thứ tự ưu tiên: URL nào có tiêu đề khớp với truy vấn của đề thì lấy trước. Mày tính phần Long Châu chỉ có một phần.
 
+### Mày crawl Long Châu cùng tao từ máy ở nhà
+
+Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề, chia đôi theo vị trí: tao lấy vị trí lẻ, mày lấy vị trí chẵn, nên cả hai đều lấy bài liên quan trước. NT gửi mày file `longchau_ranked_tv.csv` (38.057 URL).
+
+1. Chỉ chạy trên **máy ở nhà mày**, mạng gia đình. Không Colab, VPS, VPN.
+2. Thử trước: `curl -s -o NUL -w "%{http_code}" -A "Mozilla/5.0" https://nhathuoclongchau.com.vn/`. Ra 200 mới chạy; ra 403 thì IP đó đang bị chặn.
+3. Pull repo. `pip install httpx brotli zstandard charset-normalizer`.
+4. Chạy, giữ nguyên tham số:
+   ```
+   python crawl/crawl_home.py --corpus longchau_ranked_tv.csv --out crawl_home_tv --rate nhathuoclongchau.com.vn=0.3 --ramp 0.05 0.025 20 --workers 1 --pauses --shard-prefix tv
+   ```
+   Bắt đầu 0,05 request/giây, 20 phút không bị chặn thì tăng thêm 0,025, tối đa 0,3. Bị chặn lần đầu là tự dừng hẳn. Hôm sau chạy lại đúng lệnh đó, nó tự tiếp từ chỗ dừng.
+5. Không sửa tốc độ, không chạy lại liên tục khi đang bị chặn. Xong đưa thư mục `crawl_home_tv` lên Drive `crawl/html_home_tv/`.
+
 ### Cảnh báo chặn, áp dụng mọi domain
 
-- **Không gửi request nào tới nhathuoclongchau.com.vn từ máy nào**, kể cả Colab, VPS hay nhà mày. Request bị 403 cũng bị tính, và mỗi lần chặn sau dễ dính hơn lần trước. Thêm `nhathuoclongchau.com.vn` vào `SKIP_DOMS` và **xóa cell đặt lại Long Châu về `pending`**.
+- **Không gửi request nào tới nhathuoclongchau.com.vn từ Colab hay VPS.** Request bị 403 cũng bị tính, và mỗi lần chặn sau dễ dính hơn lần trước. Thêm `nhathuoclongchau.com.vn` vào `SKIP_DOMS` và **xóa cell đặt lại Long Châu về `pending`**. Cách duy nhất được phép là chạy `crawl/crawl_home.py` trên máy ở nhà mày như mục dưới.
 - **Domain nào bắt đầu trả 403/429 hàng loạt thì dừng domain đó ngay**, nghỉ vài tiếng rồi thử 1 request. Không retry liên tục, không tự đặt lại `blocked` về `pending` mỗi lần chạy.
 - 39.net: giữ 1 request/giây chung cho mọi subdomain. Thấy `verify.html` quay lại là dừng.
 - vov.vn (nếu thử Playwright): tối đa 1 trang mỗi 2 giây, dính 403 là dừng.
