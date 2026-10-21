@@ -500,6 +500,8 @@ def main():
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)  # máy không ngủ khi chạy đêm
 
     rates = {d: float(r) for d, r in (x.split("=") for x in args.rate)}
+    if any(d.lower().removeprefix('www.')=='nhathuoclongchau.com.vn' for d in rates):
+        ap.error('Long Chau is odd-ID-only. Use scripts/run_local.ps1 longchau-odd; whole-domain browser/home crawl is disabled.')
     queues = load_queue(args.corpus, list(rates), args.status_db, args.out)
     if args.limit:
         queues = {d: q[:args.limit] for d, q in queues.items()}

@@ -147,38 +147,57 @@ async def fetch(client: httpx.AsyncClient, limiter: DomainLimiter, row) -> dict:
 - [ ] Log tiến độ mỗi 5 phút.
 - [ ] Có bảng đếm theo domain để làm báo cáo ngày.
 
-## 8. Thu domain chặn script bằng Chrome thật (máy nhà)
 
-Kiểm 20/10/2026: `nhathuoclongchau.com.vn` trả 403 + trang challenge cho httpx, cho httpx giả
-header Chrome, và cho cả Chrome `--headless`. Cùng IP, Chrome có cửa sổ thì trang hiện bình
-thường. Nên bộ thu này (`crawl/crawl_browser.py`) điều khiển Chrome thật qua CDP, 1 tab, mỗi lần
-một trang. Bằng chứng chi tiết: `reviews/2026-10-20_longchau_access.md`.
 
-```bash
-pip install zstandard pyarrow charset-normalizer duckdb websocket-client
+## 8. Long Châu: chỉ ID lẻ, dữ liệu một phần — cập nhật 21/10
 
-# thử 5 trang trước:
-python crawl/crawl_browser.py --corpus <data>/raw/links_corpus_vi_en_zh.parquet \
-    --status-db <repo>/status.duckdb --out <data>/crawl_browser \
-    --rate nhathuoclongchau.com.vn=0.4 --limit 5
+NT báo chỉ thu được 3.472/79.598 trang; không coi Long Châu đã đủ. Yêu cầu hiện tại chỉ cho
+phép luồng riêng lấy ID gốc lẻ (`id % 2 == 1`). Crawler thường vẫn loại Long Châu; lệnh
+`crawl_home.py` / `crawl_browser.py` crawl toàn domain đã được khóa cho Long Châu.
 
-# chạy thật (79.598 URL ≈ 55 giờ ở 0,4 trang/giây → chạy qua đêm, chia 2–3 đêm):
-python crawl/crawl_browser.py --corpus <data>/raw/links_corpus_vi_en_zh.parquet \
-    --status-db <repo>/status.duckdb --out <data>/crawl_browser \
-    --rate nhathuoclongchau.com.vn=0.4 --challenge-wait 180
-
-# hợp nhất shard + status vào pipeline chính (chạy lại được, không ghi đè id đã ok):
-python crawl/merge_browser_output.py --out <data>/crawl_browser \
-    --html-dir <data>/crawl/html --status-db <repo>/status.duckdb --dry-run
+```powershell
+.\scripts\run_local.ps1 longchau-odd          # chỉ lập danh sách, không gửi request
+.\scripts\run_local.ps1 longchau-odd --probe  # tối đa một request sau cooldown
+# Chỉ chạy khi probe đã lấy được HTML 200:
+.\scripts\run_local.ps1 longchau-odd --run --batch-size 50 --delay 30
 ```
 
-- Chrome mở cửa sổ thật trên màn hình (dùng profile riêng `--profile`, không ảnh hưởng Chrome
-  thường). Đừng tắt cửa sổ này trong lúc chạy.
-- Nếu thấy màn xác minh của Cloudflare thì **bấm xác minh trong vòng 180 giây** (`--challenge-wait`);
-  script tự nhận ra đã qua challenge và chạy tiếp. Sau 3 lần vẫn bị chặn thì domain dừng, nghỉ
-  10/30/60 phút rồi thử lại.
-- Dừng sạch: tạo file `STOP` trong thư mục `--out`, hoặc Ctrl-C. Shard đang mở vẫn được ghi,
-  chạy lại sẽ tự nối tiếp (id đã `ok` trong status.csv hoặc trong `status.duckdb` được bỏ qua).
-- Chỉ HTML 200 hợp lệ được lưu vào shard; challenge/body rỗng ghi `blocked`/`empty`.
-- Không hạ rate xuống thấp hơn 0,2 trang/giây và không chạy hai instance cùng lúc cho một domain:
-  chính việc bắn nhanh làm IP nhà bị gắn cờ, và sau đó cả Chrome thường cũng bị chặn.
+Một luồng, ít nhất 30 giây giữa các request, tối đa 50 trang/lượt rồi nghỉ 3 giờ. Mức này
+không bảo đảm tránh chặn. Không có VPN, proxy, đổi IP, xử lý CAPTCHA hay giả lập client.
+Gặp 403/429/503 hoặc trang xác minh thì dừng ngay, lưu cooldown tối thiểu 6 giờ (tôn trọng
+Retry-After dài hơn); hết cooldown chỉ cho probe một request, không tự chạy lại hàng đợi.
+Không reset blocked về pending, không sửa DB nguồn. ID đã ok/raw, blocked hoặc 404/410 được bỏ qua.
+
+HTML bytes gốc lưu trong `D:\r2ai_data\crawl\longchau_odd\html\home_shard_*.jsonl.zst`,
+đúng 6 trường của pipeline. `status.csv`, `crawl.log`, `cooldown.json`, `run_summary.json` cùng
+thư mục; summary ghi `partial_domain=true`. Có khóa chống chạy hai instance của luồng này.
+Dừng mềm bằng file `STOP` trong thư mục output hoặc `scripts/run_local.ps1 stop`.
+Để chạy lại có chủ ý, xóa STOP sau khi tiến trình cũ đã thoát; cooldown vẫn được giữ.
+
+Hợp nhất phần raw đã thu được:
+
+```powershell
+.\scripts\run_local.ps1 merge-home --home-dir D:\r2ai_data\crawl\longchau_odd
+```
+
+
+## Quét ID lẻ không cần bước probe riêng
+
+Sau khi hết cooldown, dùng một lệnh:
+
+```powershell
+cd "D:\New folder (3)\r2aiIComeForFood26"
+.\scripts\run_local.ps1 longchau-odd --scan --batch-size 50 --delay 30
+```
+
+Chế độ `--scan` tự duyệt các ID lẻ còn đủ điều kiện, lưu HTML 200 và ghi status từng URL.
+Không cần chạy `--probe` hoặc `--run` trước. Mỗi request cách nhau ít nhất 30 giây;
+cứ 50 URL thì ghi shard, nghỉ 3 giờ rồi tự tiếp tục trong cùng tiến trình.
+Giữ cửa sổ terminal mở; file STOP vẫn dừng được cả trong lúc nghỉ.
+
+Nếu gặp 403/429/503 hoặc trang xác minh, dừng toàn domain ngay và giữ cooldown ít nhất 6 giờ.
+Không bỏ qua cooldown để quét tiếp; URL chưa thử không được kết luận là lỗi hoặc không lấy được.
+Sau cooldown, chạy lại `--scan` để tiếp tục, các ID đã có raw được bỏ qua.
+
+Quy trình `--probe` rồi `--run` bên dưới là lựa chọn thủ công; không chạy đồng thời với `--scan`.
+

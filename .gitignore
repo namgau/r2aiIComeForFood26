@@ -38,6 +38,9 @@ kho/
 # Local crawler backups and temporary notebook test tools
 *.duckdb.bak*
 *.duckdb.wal
+/statusduck.db
+/statusduck.db.wal
+/statusduck.db.bak*
 /.tmp_notebook_review/
 
 # home crawl output and URL lists (Long Chau)

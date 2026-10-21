@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import signal
+import sys
 import tempfile
 import time
 import unittest
@@ -22,7 +23,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.parse import urlparse
 
 import duckdb
@@ -63,8 +64,16 @@ class NotebookUpdates(unittest.TestCase):
                        display=lambda value: None, tqdm=Progress)
         for key in ('CRAWL_DIR','HTML_DIR','REPORT_DIR','DOCS_DIR'):
             self.ns[key].mkdir(parents=True)
+        self.ns['COLAB'] = False
+        environment = patch.dict(os.environ, {'R2AI_STATUS_DB': str(root/'crawl/status.duckdb')})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.crawler = notebook('01_data_pipeline')
         self.gold = notebook('03_gold_review_and_sample2')
+        guard_tree=ast.parse(source(self.crawler,'7c6a152d'))
+        guard=next(node for node in guard_tree.body if isinstance(node,ast.AsyncFunctionDef) and node.name=='guard_regular_crawler_request')
+        exec(compile(ast.Module(body=[guard],type_ignores=[]),'regular_request_guard.py','exec'),self.ns)
+
 
     def execute(self, nb, ident):
         exec(compile(source(nb, ident), f'{ident}.py', 'exec'), self.ns)
@@ -122,9 +131,10 @@ class NotebookUpdates(unittest.TestCase):
                         (4,'https://example.org/4','pending',None,''),
                         (5,'https://example.org/5','ok',200,''),
                         (6,'https://example.org/6','ok',200,'')])
-        # Leave the last INSERT in the WAL to exercise snapshot + WAL reading.
+        # Windows locks open DuckDB files; stop the writer before taking the snapshot.
         a = self.shard(0,[self.raw(1,old),self.raw(2,body),self.raw(5,body,code=404)])
         b = self.shard(1,[self.raw(1,body),self.raw(3,b'<html>verify</html>',final_url='https://care.39.net/verify.html'),self.raw(6,b'')])
+        con.close()
         result = self.ns['run_shard_extraction']([a,b],nt_approved=True).iloc[0]
         gate.assert_called_once()
         parity.assert_called_once()
@@ -158,8 +168,9 @@ class NotebookUpdates(unittest.TestCase):
         con = self.database()
         rows = [(i,f'https://{dom}/article','pending',None,'') for i,dom in enumerate([
             'care.39.net','www.39.net','nhathuoclongchau.com.vn','tamanhhospital.vn',
-            'pmc-ecm-healthblog.beta.pharmacity.io','pubmed.ncbi.nlm.nih.gov','zysjonline.com','120ask.com'],1)]
+            'pmc-ecm-healthblog.beta.pharmacity.io','pubmed.ncbi.nlm.nih.gov','zysjonline.com','120ask.com','thanhnien.vn'],1)]
         self.seed(con,rows)
+        con.execute("UPDATE crawl_status SET status='http_error',http_code=NULL,attempts=1,error_msg='RemoteProtocolError: StreamReset' WHERE id=9")
         self.ns['df_links'] = pd.DataFrame([{'id':r[0],'url':r[1]} for r in rows])
         self.execute(self.crawler,'d31dc248')
         self.execute(self.crawler,'0d3118f8')
@@ -167,7 +178,7 @@ class NotebookUpdates(unittest.TestCase):
         self.ns['RETRY_DELAYS'] = [1,3,10]
         self.execute(self.crawler,'003f4ec3')
         self.assertEqual(self.ns['CRAWL_MODE'],'full')
-        self.assertEqual(set(self.ns['sample_df']['id']),{1,2})
+        self.assertEqual(set(self.ns['sample_df']['id']),{1,2,9})
 
     def test_home_merge_last_valid_row_and_idempotence(self):
         con = self.database()
@@ -239,6 +250,100 @@ class NotebookUpdates(unittest.TestCase):
             asyncio.run(self.ns['run_crawler_pipeline'](rows,n_workers=1,save_interval_sec=1e-12))
         metrics = json.loads((self.ns['REPORT_DIR']/'crawl_metrics_latest.json').read_text(encoding='utf-8'))
         self.assertEqual((metrics['processed'],metrics['ok'],metrics['fail']),(1,1,0))
+
+    def test_iiyi_probe_runs_once_per_day_and_requeues_only_on_recovery(self):
+        con = self.database()
+        self.seed(con,[(1,'https://article.iiyi.com/1','blocked',521,''),
+                       (2,'https://article.iiyi.com/2','blocked',403,'')])
+        self.execute(self.crawler,'crawl-review-23')
+        calls=[]
+        verdict=['http_error']
+        async def probe(domains,delay_sec):
+            domain=domains[0]
+            calls.append(domain)
+            con.execute("INSERT OR REPLACE INTO domain_gate(domain,checked_at,verdict,http_code) VALUES (?,current_timestamp,?,?)",
+                        [domain,verdict[0],200 if verdict[0]=='ok' else 521])
+            return [dict(domain=domain,verdict=verdict[0])]
+        self.ns['run_domain_gate']=probe
+        self.execute(self.crawler,'iiyi-daily-probe')
+        asyncio.run(self.ns['retry_iiyi_daily']())
+        self.assertEqual(calls,['article.iiyi.com'])
+        self.assertEqual(con.execute('SELECT status FROM crawl_status WHERE id=1').fetchone()[0],'blocked')
+        con.execute("UPDATE domain_gate SET checked_at=current_timestamp-INTERVAL '2 days'")
+        verdict[0]='ok'
+        asyncio.run(self.ns['retry_iiyi_daily']())
+        self.assertEqual(len(calls),2)
+        self.assertEqual(con.execute('SELECT status,attempts,http_code FROM crawl_status WHERE id=1').fetchone(),('pending',0,None))
+        self.assertEqual(con.execute('SELECT status,http_code FROM crawl_status WHERE id=2').fetchone(),('blocked',403))
+
+    def test_vov_headless_stops_after_first_blocked_page(self):
+        from types import ModuleType,SimpleNamespace
+        from unittest.mock import AsyncMock,patch
+        con=self.database()
+        self.seed(con,[(1,'https://vov.vn/1','blocked',403,''),(2,'https://vov.vn/2','blocked',403,'')])
+        self.execute(self.crawler,'2a08247e')
+        self.ns.update(STOP_FILE=self.ns['CRAWL_DIR']/'STOP',GATE_MARKERS=('captcha',))
+        self.execute(self.crawler,'vov-browser-probe')
+        response=SimpleNamespace(status=403,headers={'content-type':'text/html'},body=AsyncMock(return_value=b'<html>Forbidden</html>'))
+        page=SimpleNamespace(url='https://vov.vn/1',goto=AsyncMock(return_value=response))
+        browser=SimpleNamespace(new_page=AsyncMock(return_value=page),close=AsyncMock())
+        playwright=SimpleNamespace(chromium=SimpleNamespace(launch=AsyncMock(return_value=browser)))
+        class Session:
+            async def __aenter__(self):return playwright
+            async def __aexit__(self,*args):return False
+        api=ModuleType('playwright.async_api')
+        api.async_playwright=Session
+        with patch.dict(sys.modules,{'playwright':ModuleType('playwright'),'playwright.async_api':api}):
+            result=asyncio.run(self.ns['crawl_vov_headless'](max_urls=None))
+        self.assertEqual(len(result),1)
+        page.goto.assert_awaited_once()
+        browser.close.assert_awaited_once()
+        self.assertEqual(con.execute('SELECT attempts FROM crawl_status WHERE id=2').fetchone()[0],0)
+        self.assertFalse(list(self.ns['HTML_DIR'].glob('shard_*.jsonl.zst')))
+        self.assertTrue((self.ns['REPORT_DIR']/'vov_browser_probe.csv').is_file())
+
+    def test_pubmed_reuses_legacy_batch_cache_without_requests(self):
+        from unittest.mock import patch
+        tree=ast.parse(source(self.crawler,'d9e60b0d'))
+        helper=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='fetch_pubmed_batches')
+        self.ns['PUBMED_DIR']=self.ns['CRAWL_DIR']/'pubmed'
+        self.ns['PUBMED_DIR'].mkdir()
+        self.ns['tqdm']=lambda values,**kw:values
+        self.ns['EUROPE_PMC_POST_URL']='https://example.invalid'
+        cached=[{'pmid':'123','title':'Already cached'},{'pmid':'999','title':'Not requested'}]
+        (self.ns['PUBMED_DIR']/'batch_legacy.json.zst').write_bytes(zstd.ZstdCompressor().compress(json.dumps(cached).encode()))
+        exec(compile(ast.Module(body=[helper],type_ignores=[]),'pubmed_helper.py','exec'),self.ns)
+        with patch.object(httpx,'Client') as client:
+            hits=self.ns['fetch_pubmed_batches'](['123'])
+            client.return_value.__enter__.return_value.post.assert_not_called()
+        self.assertEqual([hit['pmid'] for hit in hits],['123'])
+
+    def test_gold_gate_rejects_old_run_directories(self):
+        self.execute(self.gold,'review-v112-cell-25')
+        old=self.ns['DATA_ROOT']/'reports_previous'
+        old.mkdir()
+        self.ns['_gold_run_summaries']=[dict(gold_set=name,output_root=str(old/name)) for name in ('gold1','gold2','gold3')]
+        with self.assertRaisesRegex(RuntimeError,'REPORT_DIR'):
+            self.ns['require_review_gold_pass']()
+
+    @unittest.skipUnless(os.name=='nt','Windows file-lock behavior')
+    def test_snapshot_explains_windows_writer_lock(self):
+        self.database()
+        self.execute(self.gold,'review-v112-cell-25')
+        with self.assertRaisesRegex(RuntimeError,'Windows'):
+            self.ns['_load_latest_status']()
+
+
+    def test_local_shard_numbers_continue_after_db_without_old_html(self):
+        con=self.database()
+        self.seed(con,[(1,'https://example.org/1','ok',200,'')])
+        con.execute('UPDATE crawl_status SET shard=77 WHERE id=1')
+        self.execute(self.crawler,'2a08247e')
+        writer=self.ns['ShardWriter'](self.ns['HTML_DIR'])
+        self.assertEqual(writer.shard_idx,78)
+        writer.add(self.raw(2,b'<html>New local page</html>'))
+        self.assertEqual(writer.flush().name,'shard_00078.jsonl.zst')
+
 
 
 if __name__=='__main__':
