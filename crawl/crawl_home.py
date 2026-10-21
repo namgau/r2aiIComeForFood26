@@ -18,7 +18,7 @@ Staying unbanned:
 - robots.txt of both sites allows the article paths (checked 20/10)
 
 Resumable: status rows of fetched pages are written only after their shard is closed, so a crash or a
-shutdown loses at most the open shard, whose URLs are fetched again on the next run. Create <out>/STOP
+shutdown loses at most the open shard (up to 10 minutes of pages), whose URLs are fetched again on the next run. Create <out>/STOP
 to stop cleanly (the open shard is closed, nothing is lost); rerun the same command to continue.
 
 Usage:
@@ -70,6 +70,7 @@ GONE_CODES = {404, 410}
 RETRY_DELAYS = [5, 30]
 PAUSES = [600, 1800, 3600, 3600]
 SHARD_RECORDS = 2000
+SHARD_SECONDS = 600  # also close a shard after 10 minutes, so a shutdown loses at most that much
 try:  # brotli is optional: without it the site sends gzip, which httpx always decodes
     import brotli  # noqa: F401
     HEADERS["Accept-Encoding"] = "gzip, deflate, br"
@@ -129,6 +130,7 @@ class Output:
         self.name = f"{self.prefix}_shard_{self.idx:05d}.jsonl.zst"
         self.fh = open(self.dir / (self.name + ".tmp"), "wb")
         self.writer = self.cctx.stream_writer(self.fh)
+        self.opened = time.monotonic()
         self.pending: list[dict] = []
 
     def _close(self):
@@ -148,7 +150,7 @@ class Output:
             self.writer.write((json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8"))
             row["shard_file"] = self.name
             self.pending.append(row)
-            if len(self.pending) >= SHARD_RECORDS:
+            if len(self.pending) >= SHARD_RECORDS or time.monotonic() - self.opened >= SHARD_SECONDS:
                 self._close()
                 self._open()
 
