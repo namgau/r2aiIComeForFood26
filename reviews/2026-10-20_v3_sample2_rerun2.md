@@ -69,16 +69,16 @@ NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL ta
 
 ### Mày crawl Long Châu cùng tao từ máy ở nhà
 
-Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề, chia đôi theo vị trí: tao lấy vị trí chẵn, mày lấy vị trí lẻ, nên cả hai đều lấy bài liên quan trước. NT gửi mày file `longchau_ranked_tv.csv` (38.058 URL).
+Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề, chia đôi theo vị trí: tao lấy vị trí chẵn, mày lấy vị trí lẻ, nên cả hai đều lấy bài liên quan trước. File của mày có sẵn trong repo: `crawl/longchau_ranked_tv.csv` (36.780 URL, đã bỏ hết id tao có). **Không chạy theo id lẻ/chẵn**: 2.717 id lẻ đầu tiên tao có hết rồi.
 
 1. Chỉ chạy trên **máy ở nhà mày**, mạng gia đình. Không Colab, VPS, VPN.
 2. Thử trước: `curl -s -o NUL -w "%{http_code}" -A "Mozilla/5.0" https://nhathuoclongchau.com.vn/`. Ra 200 mới chạy; ra 403 thì IP đó đang bị chặn.
 3. Pull repo. `pip install httpx brotli zstandard charset-normalizer`.
-4. Để `longchau_ranked_tv.csv` ở thư mục gốc repo rồi chạy, giữ nguyên tham số:
+4. Chạy từ thư mục gốc repo, giữ nguyên tham số:
    ```
-   python crawl/crawl_home.py --corpus longchau_ranked_tv.csv --out crawl_home_tv --rate nhathuoclongchau.com.vn=0.3 --ramp 0.05 0.025 20 --workers 1 --pauses --shard-prefix tv
+   python crawl/crawl_home.py --corpus crawl/longchau_ranked_tv.csv --out crawl_home_tv --rate nhathuoclongchau.com.vn=0.25 --ramp 0.05 0.025 20 --workers 1 --pauses --shard-prefix tv
    ```
-   Bắt đầu 0,05 request/giây, 20 phút không bị chặn thì tăng thêm 0,025, tối đa 0,3. Bị chặn lần đầu là tự dừng hẳn. Hôm sau chạy lại đúng lệnh đó, nó tự tiếp từ chỗ dừng.
+   Bắt đầu 0,05 request/giây, 20 phút không bị chặn thì tăng thêm 0,025, tối đa 0,25 (máy tao bị chặn sau 33 phút ở 0,3). Bị chặn lần đầu là tự dừng hẳn. Hôm sau chạy lại đúng lệnh đó, nó tự tiếp từ chỗ dừng.
 5. Không sửa tốc độ, không chạy lại liên tục khi đang bị chặn. Xong đưa thư mục `crawl_home_tv` lên Drive `crawl/html_home_tv/`. Laptop thì để mở nắp và cắm sạc: script chỉ chặn máy tự ngủ khi để không, gập nắp là máy ngủ và crawl dừng.
 
 ### Cảnh báo chặn, áp dụng mọi domain
