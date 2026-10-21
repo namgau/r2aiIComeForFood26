@@ -129,6 +129,14 @@ TERMINAL = re.compile(r"[.。!！;；:：]$")
 TEASER_LEAD = re.compile(r"\s(\.\.\.|…)$")   # lead cut mid-sentence: "... thu hồi toàn bộ lô mỹ phẩm mặt ..."
 # a product card: heading, a few short lines, then a price ("390.000đ") or "contact us" instead of a price
 PRICE = re.compile(r"^(\d{1,3}(\.\d{3})+\s?(đ|₫|VNĐ)|Cần tư vấn từ bác sĩ)$")
+# Long Châu HTML saved after the browser ran JS (crawl4ai) has a rating widget and a cookie banner that the
+# raw HTML lacks. Only these blocks go, never "everything after": on disease pages the FAQ follows the widget.
+JS_WIDGET_SITES = ("nhathuoclongchau.com.vn",)
+RATING_HEAD = "Đánh giá độ hữu ích của bài viết"
+RATING_LABELS = {"Thất vọng", "Không hữu ích", "Bình thường", "Hữu ích", "Rất hữu ích"}   # only right after the head
+COOKIE_BANNER = re.compile(r"^(Cookie Consent|Chúng tôi dùng cookie để cá nhân hóa trải nghiệm.{0,250}|"
+                           r"Thông báo sản phẩm, dịch vụ mới, quyền lợi khuyến mại|"
+                           r"Nâng cao trải nghiệm người dùng và cá nhân hoá)$")
 
 
 def is_junk(text: str) -> bool:
@@ -248,8 +256,9 @@ def _cut_tail(blocks: list[dict]) -> list[dict]:
 
 
 def filter_blocks(blocks: list[dict], site: str = "") -> list[dict]:
-    keep, skip_next, in_list = [], 0, False
+    keep, skip_next, in_list, in_rating = [], 0, False, False
     cards = _card_blocks(blocks)
+    js_widgets = site.endswith(JS_WIDGET_SITES)
     for i, b in enumerate(blocks):
         t = b.get("text", "").strip()
         if skip_next:
@@ -260,6 +269,13 @@ def filter_blocks(blocks: list[dict], site: str = "") -> list[dict]:
             continue
         if i in cards:
             continue
+        if js_widgets:
+            if t == RATING_HEAD or (in_rating and t in RATING_LABELS):
+                in_rating = True
+                continue
+            in_rating = False
+            if COOKIE_BANNER.match(t):
+                continue
         if t in PAIR_LABELS:
             skip_next = PAIR_LABELS[t]
             continue
