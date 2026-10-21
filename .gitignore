@@ -46,3 +46,4 @@ kho/
 # home crawl output and URL lists (Long Chau)
 crawl_home*/
 longchau_ranked*.csv
+!crawl/longchau_ranked_tv.csv
