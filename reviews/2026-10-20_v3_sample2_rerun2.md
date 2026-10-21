@@ -69,7 +69,7 @@ NT chạy `crawl/crawl_home.py` cho 79.598 URL nhathuoclongchau và 3.823 URL ta
 
 ### Mày crawl Long Châu cùng tao từ máy ở nhà
 
-Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề, chia đôi theo vị trí: tao lấy vị trí chẵn, mày lấy vị trí lẻ, nên cả hai đều lấy bài liên quan trước. File của mày có sẵn trong repo: `crawl/longchau_ranked_tv.csv` (36.780 URL, đã bỏ hết id tao có). **Không chạy theo id lẻ/chẵn**: 2.717 id lẻ đầu tiên tao có hết rồi.
+Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy vấn của đề. Chia theo id: **tao lấy id chẵn, mày lấy id lẻ**, cả hai đi theo thứ tự xếp hạng nên đều lấy bài liên quan trước. File của mày có sẵn trong repo: `crawl/longchau_ranked_tv.csv` (35.754 id lẻ, cập nhật 21/10 10:38). File đã bỏ hết id tao có, kể cả khoảng 1.300 id lẻ tao lấy đêm 21/10 mà `--skip-first-odd 2717` không bỏ được. **Chạy đúng thứ tự trong file, không theo thứ tự id, và chỉ lấy id có trong file.**
 
 1. Chỉ chạy trên **máy ở nhà mày**, mạng gia đình. Không Colab, VPS, VPN.
 2. Thử trước: `curl -s -o NUL -w "%{http_code}" -A "Mozilla/5.0" https://nhathuoclongchau.com.vn/`. Ra 200 mới chạy; ra 403 thì IP đó đang bị chặn.
@@ -80,6 +80,8 @@ Danh sách URL Long Châu còn lại đã xếp theo độ khớp với truy v�
    ```
    Bắt đầu 0,05 request/giây, 20 phút không bị chặn thì tăng thêm 0,025, tối đa 0,25 (máy tao bị chặn sau 33 phút ở 0,3). Bị chặn lần đầu là tự dừng hẳn. Hôm sau chạy lại đúng lệnh đó, nó tự tiếp từ chỗ dừng.
 5. Không sửa tốc độ, không chạy lại liên tục khi đang bị chặn. Xong đưa thư mục `crawl_home_tv` lên Drive `crawl/html_home_tv/`. Laptop thì để mở nắp và cắm sạc: script chỉ chặn máy tự ngủ khi để không, gập nắp là máy ngủ và crawl dừng.
+6. Muốn dùng `crawl/longchau_odd.py` (crawl4ai) thay cho bước 4 thì phải: lấy hàng đợi từ `crawl/longchau_ranked_tv.csv` theo đúng thứ tự (không lấy từ DB); shard đặt tên `tv_shard_*`, không phải `home_shard_*` vì trùng tên shard của tao lúc gộp; giữ 30 giây mỗi URL và dừng khi gặp chặn như mày đã làm. crawl4ai trả HTML snapshot chứ không phải bytes gốc, nên gửi tao 20 trang đầu để chạy thử extractor trước khi chạy dài.
+7. Commit `3e752e6` trên `Huyprime1` thêm 2 dòng vào `crawl/crawl_home.py` để chặn Long Châu ("odd-ID-only"). **Bỏ 2 dòng đó trước khi merge vào main**: máy tao chạy `crawl_home.py` cho phần id chẵn, có 2 dòng đó là không chạy được.
 
 ### Cảnh báo chặn, áp dụng mọi domain
 
