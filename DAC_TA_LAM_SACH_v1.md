@@ -1,4 +1,4 @@
-# Đặc tả làm sạch và trích xuất – v1.12
+# Đặc tả làm sạch và trích xuất – v1.13
 
 > Chủ sở hữu: **Nhóm trưởng (NT)**. Người triển khai: **Thành viên (TV)**. Ngày: 14/10/2026.
 > Mọi thay đổi quy tắc phải qua NT và tăng số phiên bản. Đọc kèm `PHAN_CONG.md` (schema mục 2.2, quy trình duyệt mục 8).
@@ -194,3 +194,4 @@ python eval/score_extraction.py --gold D:/r2ai_data/gold --pred D:/r2ai_data/rep
 - v1.10 (19/10/2026): `crawl/container_hints.csv` thêm hint cho 26 domain chưa có hint, mỗi domain có ≥ 1.000 URL (khoảng 95K URL), và nhận 4 hint trước đây ghi đè trong notebook (jbk.39, msdmanuals, phunusuckhoe, familydoctor). `postfilter.py` giữ dòng `Ngày tham khảo: …` / `Ngày truy cập: …` trong tài liệu tham khảo. Xem `reviews/2026-10-18_v3_1951.md` mục 11.
 - v1.11 (19/10/2026): bộ chuẩn 3 (24 trang, `D:/r2ai_data/gold3`). Hints thêm `also` sapo cho qdnd, hint cho baothanhhoa, wujue và 16 domain con 39.net cùng mẫu `div.art_content`. `postfilter.py` bỏ hộp "HỆ THỐNG BỆNH VIỆN ĐA KHOA TÂM ANH" và danh sách địa chỉ sau nó, dòng "Cập nhật lần cuối: …", dòng "… nguồn ưu tiên trên Google …", dòng người nhập bài `文章录入：` của wujue. Xem `reviews/2026-10-18_v3_1951.md` mục 12.
 - v1.12 (19/10/2026): duyệt mẫu thử 2 (40K). Hints thêm `120ask.com` (`div.b_askcont` + `div.b_anscont_cont`) và `jb39.com`. `postfilter.py` bỏ nút `投诉`, danh sách `其他类似问题`, dòng `发表于 …` của 120ask; dòng `N条追问`, `回复追问：`, `取消 提交` của ask.39; hộp `…医生推荐` của youlai. Trang xác minh của 39.net là `blocked` (mục 5.7, 7). Xem `reviews/2026-10-19_v3_sample2.md`.
+- v1.13 (21/10/2026): `postfilter.py` bỏ ô "Đánh giá độ hữu ích của bài viết" (cùng các nhãn đi liền sau) và banner cookie của nhathuoclongchau, hai thứ chỉ có trong HTML đã chạy JS (crawl4ai). Chỉ bỏ đúng các khối đó, không cắt phần sau, vì FAQ nằm sau ô đánh giá. Crawler phải lưu body gốc của response. Trang `/benh/` của Long Châu: câu hỏi FAQ dạng accordion là `qa_q` (mục 5.4). Xem `reviews/2026-10-21_pubmed_longchau.md`.
