@@ -116,6 +116,27 @@ def source_rows(corpus=None, database=None):
     return sorted(rows,key=lambda r:r['id']),statuses
 
 
+def select_corpus_rows(rows, corpus):
+    """Keep the reviewed CSV order and refuse IDs/URLs outside the source DB."""
+    by_id = {row['id']: row['url'] for row in rows}
+    selected = []
+    seen = set()
+    with Path(corpus).open(newline='', encoding='utf-8-sig') as handle:
+        reader = csv.DictReader(handle)
+        if not {'id', 'url'} <= set(reader.fieldnames or ()):
+            raise ValueError('Long Chau corpus CSV must contain id,url columns')
+        for entry in reader:
+            rid = int(entry['id'])
+            url = entry['url']
+            if rid in seen or rid % 2 != 1 or not is_longchau(url):
+                raise ValueError(f'Invalid or duplicate Long Chau odd ID in corpus: {rid}')
+            if by_id.get(rid) != url:
+                raise ValueError(f'Corpus ID/URL differs from status DB: {rid}')
+            selected.append(dict(id=rid, url=url))
+            seen.add(rid)
+    return selected
+
+
 def raw_ids(out):
     found = set()
     for path in sorted((out/'html').glob('home_shard_*.jsonl.zst')):
@@ -423,7 +444,8 @@ def main(argv=None):
             stream.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description=__doc__)
     repo = Path(__file__).resolve().parents[1]
-    parser.add_argument('--corpus',type=Path,help=argparse.SUPPRESS)  # old CLI compatibility only
+    parser.add_argument('--corpus',type=Path,default=repo/'crawl/longchau_tv_crawl_odd.csv',
+                        help='Reviewed priority id,url CSV (default: crawl/longchau_tv_crawl_odd.csv)')
     default_db = repo/'statusduck.db' if (repo/'statusduck.db').is_file() else repo/'status.duckdb'
     parser.add_argument('--status-db',type=Path,default=Path(os.environ.get('R2AI_STATUS_DB', str(default_db))),
                         help='Existing DuckDB file containing crawl_status(id,url,status,http_code,fetched_at)')
@@ -453,7 +475,8 @@ def main(argv=None):
         except ImportError as exc:
             parser.error(f'Crawl4AI is missing from this Python environment: {exc}')
     args.status_db = args.status_db.expanduser().resolve()
-    all_rows,database = source_rows(database=args.status_db)
+    db_rows,database = source_rows(database=args.status_db)
+    all_rows = select_corpus_rows(db_rows,args.corpus)
     if not 0<=args.skip_first_odd<=len(all_rows):
         parser.error(f'--skip-first-odd must be between 0 and {len(all_rows)}.')
     rows = all_rows[args.skip_first_odd:]
@@ -463,7 +486,7 @@ def main(argv=None):
     state_path = args.out/'cooldown.json'
     state = json.loads(state_path.read_text(encoding='utf-8')) if state_path.is_file() else initial_state(rows,database,local)
     print(f'Source DB (read-only snapshot): {args.status_db}')
-    print(f'Long Chau odd IDs in this DB: {len(all_rows):,}; skipped first: {args.skip_first_odd:,}; '
+    print(f'Long Chau odd IDs in reviewed CSV: {len(all_rows):,}; skipped first: {args.skip_first_odd:,}; '
           f'eligible: {len(selected):,}; raw already saved here: {len(saved):,}')
     if args.skip_first_odd and rows:
         print(f'First ID still in queue: {rows[0]["id"]}')

@@ -1,5 +1,8 @@
 # Chạy local theo review 20/10 — build v26
 
+Phạm vi Long Châu đã đổi theo [review 22/10](longchau_tv_2026-10-22.md):
+chỉ crawl 5.890 ID trong `crawl/longchau_tv_crawl_odd.csv`.
+
 Repo: `D:\New folder (3)\r2aiIComeForFood26`. Dữ liệu mặc định: `D:\r2ai_data`.
 Các lệnh dùng đúng cell trong notebook 01/03, không có một bản cleaner thứ hai.
 

@@ -11,7 +11,7 @@ import shutil
 import sys
 
 REPO = Path(__file__).resolve().parents[1]
-REVIEW = 'reviews/2026-10-20_v3_sample2_rerun2.md'
+REVIEW = 'reviews/2026-10-22_longchau_common_crawl.md'
 REQUIRED = {'pandas':'pandas','pyarrow':'pyarrow','duckdb':'duckdb','httpx':'httpx',
             'h2':'h2','zstandard':'zstandard','charset_normalizer':'charset-normalizer',
             'dotenv':'python-dotenv','tqdm':'tqdm','nest_asyncio':'nest-asyncio',

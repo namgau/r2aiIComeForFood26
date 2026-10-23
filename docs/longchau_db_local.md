@@ -1,12 +1,16 @@
 # Long Châu local: chỉ ID số lẻ có trong DuckDB
 
+Theo review 22/10, dùng [danh sách 5.890 ID ưu tiên](longchau_tv_2026-10-22.md).
+Các lệnh bên dưới dùng cú pháp cũ; CLI hiện mặc định
+lọc theo `crawl/longchau_tv_crawl_odd.csv`.
+
 Nếu dùng Crawl4AI, xem [longchau_crawl4ai.md](longchau_crawl4ai.md). Các lệnh
 không có `--engine crawl4ai` bên dưới dùng HTTPX.
 
-Nguồn duy nhất là bảng `crawl_status` của file `--status-db`. Script lấy `id` và `url`
-trực tiếp từ DB, chỉ giữ `id % 2 == 1` và domain `nhathuoclongchau.com.vn` (kể cả `www`).
+Script kiểm tra `id` và `url` của file ưu tiên với bảng `crawl_status` trong `--status-db`, chỉ giữ
+`id % 2 == 1` và domain `nhathuoclongchau.com.vn` (kể cả `www`).
 Đây là ID trong bảng, không phải số cuối URL hoặc vị trí trong danh sách xếp hạng.
-Không cần corpus Parquet hoặc `longchau_ranked_tv.csv` cho luồng này.
+Không cần corpus Parquet; mặc định là `crawl/longchau_tv_crawl_odd.csv`.
 
 ## Chạy trên PowerShell
 

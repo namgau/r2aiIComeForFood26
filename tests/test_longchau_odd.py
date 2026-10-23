@@ -34,6 +34,15 @@ class LongChauOdd(unittest.TestCase):
         return [dict(id=1,url='https://nhathuoclongchau.com.vn/a'),
                 dict(id=3,url='https://nhathuoclongchau.com.vn/b')]
 
+    def test_review_subset_preserves_priority_and_rejects_url_mismatch(self):
+        corpus = self.root/'review.csv'
+        corpus.write_text('id,url\n3,https://nhathuoclongchau.com.vn/b\n'
+                          '1,https://nhathuoclongchau.com.vn/a\n',encoding='utf-8')
+        self.assertEqual([row['id'] for row in lc.select_corpus_rows(self.rows(),corpus)],[3,1])
+        corpus.write_text('id,url\n3,https://nhathuoclongchau.com.vn/other\n',encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,'differs from status DB'):
+            lc.select_corpus_rows(self.rows(),corpus)
+
     def test_source_only_odd_longchau_and_known_blocks_are_preserved(self):
         corpus=self.root/'corpus.parquet'
         pq.write_table(pa.Table.from_pylist(self.rows()+[
