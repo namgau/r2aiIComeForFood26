@@ -4,3 +4,4 @@ lxml>=6.1
 requests>=2.33
 charset-normalizer>=3.4
 duckdb>=1.5
+zstandard>=0.23
