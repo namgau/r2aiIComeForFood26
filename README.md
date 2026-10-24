@@ -7,10 +7,18 @@ Code của đội cho vòng 3 R2AI 2026: truy hồi tài liệu y sinh đa ngôn
 - `DAC_TA_LAM_SACH_v1.md`: đặc tả làm sạch và trích xuất (phiên bản ghi ở dòng đầu).
 - `docs/data_sources.md`: nguồn dữ liệu ngoài (bắt buộc cập nhật khi dùng nguồn mới).
 
+## Dữ liệu crawl đã chia sẻ trên `main`
+
+- [Snapshot crawl mới nhất](crawl/other_crawl_snapshot_2026-10-24/README.md): `status.duckdb.zst`, các HTML shard trong `html/` và `manifest.csv`.
+- [Trạng thái Long Châu](crawl/other_crawl_snapshot_2026-10-24/longchau_status.csv) và [trạng thái Pharmacity](crawl/other_crawl_snapshot_2026-10-24/pharmacity_status.csv): mỗi URL/ID có trạng thái và cột cho biết tệp HTML có trên máy hay không.
+- [Danh sách shard còn thiếu](crawl/other_crawl_snapshot_2026-10-24/missing_shards.csv).
+
+Hãy chọn nhánh **`main`** trên GitHub để thấy các tệp này. GitHub không xem trực tiếp được DuckDB nén; tải `status.duckdb.zst` về và giải nén theo hướng dẫn trong snapshot.
+
 ## Quy định
-- Repo **private**. Không commit dữ liệu (HTML, parquet, zip…) hay secrets (token HF, khóa RunPod, cookie); secrets để trong `.env`.
+- Repo **private**. Các snapshot crawl ở mục trên đã được đưa lên `main`; secrets (token HF, khóa RunPod, cookie) vẫn chỉ để trong `.env`.
 - Không dùng LLM đóng ở bất kỳ bước nào. Chỉ mô hình mở ≤ 15B, phát hành trước 01/08/2026.
-- Dữ liệu nằm ngoài repo, ví dụ `D:\r2ai_data\` (xem `PHAN_CONG.md` mục 2.1).
+- Dữ liệu crawler đang chạy nằm ở `D:\r2ai_data\`; các snapshot đã chốt nằm trong repo theo liên kết ở trên.
 
 ## Cài đặt
 ```
