@@ -1,86 +1,84 @@
-shard,reason
-shard_00003.jsonl.zst,DB ok row references shard absent locally
-shard_00004.jsonl.zst,DB ok row references shard absent locally
-shard_00005.jsonl.zst,DB ok row references shard absent locally
-shard_00006.jsonl.zst,DB ok row references shard absent locally
-shard_00007.jsonl.zst,DB ok row references shard absent locally
-shard_00008.jsonl.zst,DB ok row references shard absent locally
-shard_00009.jsonl.zst,DB ok row references shard absent locally
-shard_00010.jsonl.zst,DB ok row references shard absent locally
-shard_00011.jsonl.zst,DB ok row references shard absent locally
-shard_00012.jsonl.zst,DB ok row references shard absent locally
-shard_00013.jsonl.zst,DB ok row references shard absent locally
-shard_00014.jsonl.zst,DB ok row references shard absent locally
-shard_00015.jsonl.zst,DB ok row references shard absent locally
-shard_00016.jsonl.zst,DB ok row references shard absent locally
-shard_00017.jsonl.zst,DB ok row references shard absent locally
-shard_00018.jsonl.zst,DB ok row references shard absent locally
-shard_00019.jsonl.zst,DB ok row references shard absent locally
-shard_00020.jsonl.zst,DB ok row references shard absent locally
-shard_00021.jsonl.zst,DB ok row references shard absent locally
-shard_00022.jsonl.zst,DB ok row references shard absent locally
-shard_00023.jsonl.zst,DB ok row references shard absent locally
-shard_00026.jsonl.zst,DB ok row references shard absent locally
-shard_00028.jsonl.zst,DB ok row references shard absent locally
-shard_00029.jsonl.zst,DB ok row references shard absent locally
-shard_00033.jsonl.zst,DB ok row references shard absent locally
-shard_00034.jsonl.zst,DB ok row references shard absent locally
-shard_00036.jsonl.zst,DB ok row references shard absent locally
-shard_00037.jsonl.zst,DB ok row references shard absent locally
-shard_00038.jsonl.zst,DB ok row references shard absent locally
-shard_00039.jsonl.zst,DB ok row references shard absent locally
-shard_00040.jsonl.zst,DB ok row references shard absent locally
-shard_00041.jsonl.zst,DB ok row references shard absent locally
-shard_00042.jsonl.zst,DB ok row references shard absent locally
-shard_00049.jsonl.zst,DB ok row references shard absent locally
-shard_00050.jsonl.zst,DB ok row references shard absent locally
-shard_00051.jsonl.zst,DB ok row references shard absent locally
-shard_00052.jsonl.zst,DB ok row references shard absent locally
-shard_00054.jsonl.zst,DB ok row references shard absent locally
-shard_00055.jsonl.zst,DB ok row references shard absent locally
-shard_00056.jsonl.zst,DB ok row references shard absent locally
-shard_00057.jsonl.zst,DB ok row references shard absent locally
-shard_00058.jsonl.zst,DB ok row references shard absent locally
-shard_00059.jsonl.zst,DB ok row references shard absent locally
-shard_00060.jsonl.zst,DB ok row references shard absent locally
-shard_00062.jsonl.zst,DB ok row references shard absent locally
-shard_00063.jsonl.zst,DB ok row references shard absent locally
-shard_00064.jsonl.zst,DB ok row references shard absent locally
-shard_00065.jsonl.zst,DB ok row references shard absent locally
-shard_00066.jsonl.zst,DB ok row references shard absent locally
-shard_00067.jsonl.zst,DB ok row references shard absent locally
-shard_00068.jsonl.zst,DB ok row references shard absent locally
-shard_00069.jsonl.zst,DB ok row references shard absent locally
-shard_00070.jsonl.zst,DB ok row references shard absent locally
-shard_00071.jsonl.zst,DB ok row references shard absent locally
-shard_00072.jsonl.zst,DB ok row references shard absent locally
-shard_00073.jsonl.zst,DB ok row references shard absent locally
-shard_00074.jsonl.zst,DB ok row references shard absent locally
-shard_00075.jsonl.zst,DB ok row references shard absent locally
-shard_00076.jsonl.zst,DB ok row references shard absent locally
-shard_00077.jsonl.zst,DB ok row references shard absent locally
-shard_00078.jsonl.zst,DB ok row references shard absent locally
-shard_00079.jsonl.zst,DB ok row references shard absent locally
-shard_00080.jsonl.zst,DB ok row references shard absent locally
-shard_00081.jsonl.zst,DB ok row references shard absent locally
-shard_00082.jsonl.zst,DB ok row references shard absent locally
-shard_00083.jsonl.zst,DB ok row references shard absent locally
-shard_00084.jsonl.zst,DB ok row references shard absent locally
-shard_00085.jsonl.zst,DB ok row references shard absent locally
-shard_00086.jsonl.zst,DB ok row references shard absent locally
-shard_00087.jsonl.zst,DB ok row references shard absent locally
-shard_00088.jsonl.zst,DB ok row references shard absent locally
-shard_00089.jsonl.zst,DB ok row references shard absent locally
-shard_00090.jsonl.zst,DB ok row references shard absent locally
-shard_00091.jsonl.zst,DB ok row references shard absent locally
-shard_00092.jsonl.zst,DB ok row references shard absent locally
-shard_00093.jsonl.zst,DB ok row references shard absent locally
-shard_00094.jsonl.zst,DB ok row references shard absent locally
-shard_00095.jsonl.zst,DB ok row references shard absent locally
-shard_00096.jsonl.zst,DB ok row references shard absent locally
-shard_00097.jsonl.zst,DB ok row references shard absent locally
-shard_00098.jsonl.zst,DB ok row references shard absent locally
-shard_00099.jsonl.zst,DB ok row references shard absent locally
-shard_00100.jsonl.zst,DB ok row references shard absent locally
-shard_00109.jsonl.zst,DB ok row references shard absent locally
-shard_00234.jsonl.zst,DB ok row references shard absent locally
+shard,ok_rows,non_html_rows,reason
+shard_00003.jsonl.zst,1,0,DB row references shard absent locally
+shard_00004.jsonl.zst,2410,0,DB row references shard absent locally
+shard_00005.jsonl.zst,4743,0,DB row references shard absent locally
+shard_00006.jsonl.zst,378,0,DB row references shard absent locally
+shard_00007.jsonl.zst,4751,0,DB row references shard absent locally
+shard_00008.jsonl.zst,758,0,DB row references shard absent locally
+shard_00009.jsonl.zst,3792,0,DB row references shard absent locally
+shard_00010.jsonl.zst,2729,0,DB row references shard absent locally
+shard_00011.jsonl.zst,6714,0,DB row references shard absent locally
+shard_00012.jsonl.zst,5674,0,DB row references shard absent locally
+shard_00013.jsonl.zst,119,0,DB row references shard absent locally
+shard_00014.jsonl.zst,11307,0,DB row references shard absent locally
+shard_00015.jsonl.zst,12305,0,DB row references shard absent locally
+shard_00016.jsonl.zst,9468,0,DB row references shard absent locally
+shard_00017.jsonl.zst,6808,0,DB row references shard absent locally
+shard_00018.jsonl.zst,8924,0,DB row references shard absent locally
+shard_00019.jsonl.zst,8970,0,DB row references shard absent locally
+shard_00020.jsonl.zst,8917,0,DB row references shard absent locally
+shard_00021.jsonl.zst,9935,0,DB row references shard absent locally
+shard_00022.jsonl.zst,14840,0,DB row references shard absent locally
+shard_00023.jsonl.zst,5020,0,DB row references shard absent locally
+shard_00026.jsonl.zst,5267,0,DB row references shard absent locally
+shard_00028.jsonl.zst,8554,0,DB row references shard absent locally
+shard_00029.jsonl.zst,3653,0,DB row references shard absent locally
+shard_00033.jsonl.zst,2562,0,DB row references shard absent locally
+shard_00034.jsonl.zst,3041,0,DB row references shard absent locally
+shard_00036.jsonl.zst,10826,0,DB row references shard absent locally
+shard_00037.jsonl.zst,10179,0,DB row references shard absent locally
+shard_00038.jsonl.zst,10114,0,DB row references shard absent locally
+shard_00039.jsonl.zst,19714,0,DB row references shard absent locally
+shard_00040.jsonl.zst,12541,0,DB row references shard absent locally
+shard_00041.jsonl.zst,1961,0,DB row references shard absent locally
+shard_00042.jsonl.zst,7649,0,DB row references shard absent locally
+shard_00049.jsonl.zst,8879,0,DB row references shard absent locally
+shard_00050.jsonl.zst,15333,0,DB row references shard absent locally
+shard_00051.jsonl.zst,5588,0,DB row references shard absent locally
+shard_00052.jsonl.zst,64,0,DB row references shard absent locally
+shard_00054.jsonl.zst,659,0,DB row references shard absent locally
+shard_00055.jsonl.zst,7456,0,DB row references shard absent locally
+shard_00056.jsonl.zst,64,0,DB row references shard absent locally
+shard_00057.jsonl.zst,2042,0,DB row references shard absent locally
+shard_00058.jsonl.zst,9451,0,DB row references shard absent locally
+shard_00059.jsonl.zst,9745,0,DB row references shard absent locally
+shard_00060.jsonl.zst,64,0,DB row references shard absent locally
+shard_00062.jsonl.zst,659,0,DB row references shard absent locally
+shard_00063.jsonl.zst,7458,0,DB row references shard absent locally
+shard_00064.jsonl.zst,3224,0,DB row references shard absent locally
+shard_00065.jsonl.zst,2449,0,DB row references shard absent locally
+shard_00066.jsonl.zst,26166,0,DB row references shard absent locally
+shard_00067.jsonl.zst,20159,1,DB row references shard absent locally
+shard_00068.jsonl.zst,15452,0,DB row references shard absent locally
+shard_00069.jsonl.zst,12191,0,DB row references shard absent locally
+shard_00070.jsonl.zst,19938,0,DB row references shard absent locally
+shard_00071.jsonl.zst,20518,0,DB row references shard absent locally
+shard_00072.jsonl.zst,23721,0,DB row references shard absent locally
+shard_00073.jsonl.zst,24150,0,DB row references shard absent locally
+shard_00074.jsonl.zst,27955,0,DB row references shard absent locally
+shard_00075.jsonl.zst,22106,0,DB row references shard absent locally
+shard_00076.jsonl.zst,21657,0,DB row references shard absent locally
+shard_00077.jsonl.zst,20287,0,DB row references shard absent locally
+shard_00078.jsonl.zst,25654,0,DB row references shard absent locally
+shard_00079.jsonl.zst,16881,0,DB row references shard absent locally
+shard_00080.jsonl.zst,18462,0,DB row references shard absent locally
+shard_00081.jsonl.zst,16626,0,DB row references shard absent locally
+shard_00082.jsonl.zst,16858,0,DB row references shard absent locally
+shard_00083.jsonl.zst,11289,0,DB row references shard absent locally
+shard_00084.jsonl.zst,2905,0,DB row references shard absent locally
+shard_00085.jsonl.zst,7203,0,DB row references shard absent locally
+shard_00086.jsonl.zst,3717,0,DB row references shard absent locally
+shard_00087.jsonl.zst,4096,0,DB row references shard absent locally
+shard_00088.jsonl.zst,2903,0,DB row references shard absent locally
+shard_00089.jsonl.zst,12003,0,DB row references shard absent locally
+shard_00090.jsonl.zst,13891,0,DB row references shard absent locally
+shard_00091.jsonl.zst,10003,0,DB row references shard absent locally
+shard_00092.jsonl.zst,8952,0,DB row references shard absent locally
+shard_00093.jsonl.zst,9379,0,DB row references shard absent locally
+shard_00094.jsonl.zst,13509,0,DB row references shard absent locally
+shard_00095.jsonl.zst,7615,0,DB row references shard absent locally
+shard_00096.jsonl.zst,16461,0,DB row references shard absent locally
+shard_00097.jsonl.zst,14867,0,DB row references shard absent locally
+shard_00098.jsonl.zst,8073,0,DB row references shard absent locally
+shard_00099.jsonl.zst,7600,0,DB row references shard absent locally
+shard_00100.jsonl.zst,2227,0,DB row references shard absent locally
