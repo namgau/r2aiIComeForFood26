@@ -1,15 +1,15 @@
-"""Crawl domains that block datacenter IPs from a home connection, in the main crawler's shard format.
+"""Crawl selected home-connection URLs in the main crawler's raw shard format.
 
-nhathuoclongchau.com.vn and tamanhhospital.vn answer 403 to the crawler on Colab/VPS but 200 from a
-Vietnamese home IP with the same httpx client and headers (checked 20/10). This script fetches their
-URLs politely and writes:
+The Long Chau TV review (22/10) limits this run to 5,890 odd IDs. Access from a
+home IP can still fail; use --pauses with no values to stop on the first block.
+This script writes:
     <out>/html/<prefix>_shard_NNNNN.jsonl.zst  one JSON line per 200 response, same fields as the main
                                            crawler: id, final_url, http_code, content_type, encoding, body_b64
     <out>/status.csv                       crawl_status columns + shard_file, to merge into status.duckdb
                                            (several rows per id are possible: the last one wins)
-    <out>/crawl.log                        progress every 5 minutes, blocks, pauses
+    <out>/crawl.log                        progress per URL and every 5 minutes, blocks, pauses
 
-Staying unbanned:
+Request pacing:
 - a few connections per domain sharing a token bucket at --rate requests/second with jitter; cookies kept
 - compressed transfer (br/gzip): a Long Chau page is ~50KB on the wire instead of ~280KB
 - 403/429/503 or a Cloudflare challenge is checked against a URL that worked before: if that one still
@@ -21,10 +21,11 @@ Resumable: status rows of fetched pages are written only after their shard is cl
 shutdown loses at most the open shard (up to 10 minutes of pages), whose URLs are fetched again on the next run. Create <out>/STOP
 to stop cleanly (the open shard is closed, nothing is lost); rerun the same command to continue.
 
-Usage:
-    python crawl/crawl_home.py --corpus D:/r2ai_data/raw/links_corpus_vi_en_zh.parquet \
-        --status-db status.duckdb --out D:/r2ai_data/crawl_home \
-        --rate nhathuoclongchau.com.vn=1.5 tamanhhospital.vn=1.0
+Long Chau TV list (22/10):
+    python crawl/crawl_home.py --corpus crawl/longchau_tv_crawl_odd.csv \
+        --out D:/r2ai_data/crawl/crawl_home_tv \
+        --rate nhathuoclongchau.com.vn=0.25 --ramp 0.05 0.025 20 \
+        --workers 1 --pauses --shard-prefix tv
 """
 from __future__ import annotations
 
@@ -37,6 +38,8 @@ import logging
 import os
 import random
 import re
+import shutil
+import tempfile
 import threading
 import time
 from collections import Counter, deque
@@ -47,6 +50,11 @@ from urllib.parse import urlparse
 import httpx
 import zstandard as zstd
 from charset_normalizer import from_bytes
+
+try:
+    from crawl.db_file_lock import db_file_lock
+except ModuleNotFoundError:  # python crawl/crawl_home.py
+    from db_file_lock import db_file_lock
 
 # same browser headers as the main crawler (notebooks/01_data_pipeline.ipynb), plus compressed transfer
 HEADERS = {
@@ -67,6 +75,9 @@ STATUS_COLS = ["id", "url", "final_url", "lang_expected", "status", "http_code",
                "attempts", "fetched_at", "shard", "sha1_raw", "error_msg", "shard_file"]
 BLOCK_CODES = {403, 429, 503}
 GONE_CODES = {404, 410}
+CHALLENGE_MARKERS = (b'cf-chl-', b'challenge-platform', b'just a moment',
+                     b'verify you are human', b'checking your browser',
+                     b'sorry, you have been blocked')
 RETRY_DELAYS = [5, 30]
 PAUSES = [600, 1800, 3600, 3600]
 SHARD_RECORDS = 2000
@@ -211,7 +222,12 @@ def fetch(client: httpx.Client, url: str) -> tuple[httpx.Response | None, str | 
 
 
 def is_block(resp: httpx.Response) -> bool:
-    return resp.status_code in BLOCK_CODES or resp.headers.get("cf-mitigated") == "challenge"
+    if resp.status_code in BLOCK_CODES or resp.headers.get("cf-mitigated", "").lower() == "challenge":
+        return True
+    if resp.status_code == 200 and "html" in resp.headers.get("content-type", "").lower():
+        sample = resp.content[:200000].lower()
+        return any(marker in sample for marker in CHALLENGE_MARKERS)
+    return False
 
 
 def worker(dom: Domain, queue: deque, client: httpx.Client, out: Output, stop: threading.Event):
@@ -244,6 +260,15 @@ def worker(dom: Domain, queue: deque, client: httpx.Client, out: Output, stop: t
             row.update(final_url=str(resp.url), http_code=resp.status_code,
                        content_type=resp.headers.get("content-type", ""), n_bytes=len(raw))
             if is_block(resp) or challenge_reason(item["url"], row["final_url"], len(raw)):
+                if not PAUSES:
+                    with dom.lock:
+                        dom.stopped = True
+                    row.update(status="blocked", error_msg=f"HTTP {resp.status_code}: stopped at first block",
+                               sha1_raw=hashlib.sha1(raw).hexdigest())
+                    out.row(row)
+                    dom.counts["blocked_url"] += 1
+                    log.warning("%s: first refusal/challenge; stopping this domain", dom.name)
+                    break
                 if handle_block(dom, client, stop):
                     attempts -= 1  # the domain was blocked, not this URL: try it again
                     continue
@@ -271,6 +296,9 @@ def worker(dom: Domain, queue: deque, client: httpx.Client, out: Output, stop: t
                 dom.counts[f"http_{resp.status_code}"] += 1
                 break
             stop.wait(RETRY_DELAYS[attempts - 1])
+        completed = sum(value for key, value in dom.counts.items() if key != "pauses")
+        log.info("id=%s status=%s HTTP=%s completed=%s", item["id"], row["status"],
+                 row["http_code"] if row["http_code"] is not None else "-", completed)
 
 
 def handle_block(dom: Domain, client: httpx.Client, stop: threading.Event) -> bool:
@@ -308,13 +336,41 @@ def handle_block(dom: Domain, client: httpx.Client, stop: threading.Event) -> bo
 
 
 def read_ids(path: str) -> set[int]:
-    """Ids from a CSV with an `id` column or from a file with one id per line."""
+    """IDs from a list; for crawl status CSVs, skip only successfully saved IDs."""
     with open(path, encoding="utf-8-sig") as f:
         first = f.readline().strip()
         f.seek(0)
         if "id" in first.split(","):
-            return {int(r["id"]) for r in csv.DictReader(f) if (r.get("id") or "").isdigit()}
+            reader = csv.DictReader(f)
+            fields = set(reader.fieldnames or ())
+            is_status = "status" in fields
+            has_shard = "shard_file" in fields
+            return {int(r["id"]) for r in reader
+                    if (r.get("id") or "").isdigit() and
+                    (not is_status or (r.get("status") == "ok" and
+                     (not has_shard or bool(r.get("shard_file")))))}
         return {int(x) for x in f.read().split() if x.isdigit()}
+
+
+def saved_ids_in_db(database: str) -> set[int]:
+    """Read a locked DB snapshot so this queue can coexist with another writer."""
+    import duckdb
+
+    database = Path(database).resolve()
+    with tempfile.TemporaryDirectory(prefix='crawl_home_db_') as folder:
+        copy = Path(folder) / 'status.duckdb'
+        with db_file_lock(database):
+            shutil.copy2(database, copy)
+            wal = Path(str(database) + '.wal')
+            if wal.is_file():
+                shutil.copy2(wal, Path(str(copy) + '.wal'))
+        con = duckdb.connect(str(copy), read_only=True)
+        try:
+            return {int(row[0]) for row in con.execute(
+                "SELECT id FROM crawl_status WHERE status IN ('ok','non_html') "
+                'AND shard IS NOT NULL').fetchall()}
+        finally:
+            con.close()
 
 
 def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path,
@@ -330,9 +386,7 @@ def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path
     for f in skip_files:
         skip |= read_ids(f)  # pages another machine already has
     if status_db:
-        import duckdb
-        con = duckdb.connect(status_db, read_only=True)
-        skip |= {r[0] for r in con.execute("SELECT id FROM crawl_status WHERE status='ok'").fetchall()}
+        skip |= saved_ids_in_db(status_db)
     status_path = out / "status.csv"
     if status_path.exists():
         last: dict[int, dict] = {}
@@ -354,7 +408,7 @@ def load_queue(corpus: str, domains: list[str], status_db: str | None, out: Path
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", required=True)
-    ap.add_argument("--status-db", help="snapshot of the main status.duckdb: ids already ok are skipped")
+    ap.add_argument("--status-db", help="main status.duckdb: IDs already saved are skipped using a locked snapshot")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--rate", nargs="+", default=["nhathuoclongchau.com.vn=1.5", "tamanhhospital.vn=1.0"],
                     help="domain=requests per second")
@@ -363,14 +417,27 @@ def main():
     ap.add_argument("--skip-ids", nargs="*", default=[], help="CSV (id column) or id-per-line files to skip")
     ap.add_argument("--part", help="K/N: only ids with id %% N == K, to split the work between machines")
     ap.add_argument("--pauses", nargs="*", type=int, default=[10, 30, 60, 60],
-                    help="minutes to pause after each block; give none to stop the domain at the first block")
+                    help="minutes to pause after each block; give none to stop the domain at the first refusal/challenge")
     ap.add_argument("--ramp", nargs=3, type=float, metavar=("START", "STEP", "MINUTES"),
                     help="start at START req/s and add STEP every MINUTES while not blocked, up to --rate")
     ap.add_argument("--shard-prefix", default="home", help="shard file prefix, one per machine")
     ap.add_argument("--part-domains", nargs="+", default=["nhathuoclongchau.com.vn"], help="domains --part applies to")
+    ap.add_argument("--plan", action="store_true", help="show the remaining queue without requests or output changes")
     args = ap.parse_args()
     part = tuple(int(x) for x in args.part.split("/")) if args.part else None
     PAUSES[:] = [m * 60 for m in args.pauses]
+
+    rates = {d: float(r) for d, r in (x.split("=") for x in args.rate)}
+    if args.workers < 1 or any(rate <= 0 for rate in rates.values()):
+        ap.error("--workers and every --rate must be positive")
+    queues = load_queue(args.corpus, list(rates), args.status_db, args.out, args.skip_ids, part, args.part_domains)
+    if args.limit:
+        queues = {d: deque(list(q)[:args.limit]) for d, q in queues.items()}
+    if args.plan:
+        for domain, queue in queues.items():
+            print(f'{domain}: {len(queue):,} URLs remaining')
+        print('Offline plan: zero requests; no output files changed.')
+        return
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "STOP").unlink(missing_ok=True)  # left over from the previous clean stop
@@ -381,10 +448,6 @@ def main():
     if os.name == "nt":  # an overnight run must not stop when Windows sleeps on idle; the display may turn off
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
-    rates = {d: float(r) for d, r in (x.split("=") for x in args.rate)}
-    queues = load_queue(args.corpus, list(rates), args.status_db, args.out, args.skip_ids, part, args.part_domains)
-    if args.limit:
-        queues = {d: deque(list(q)[:args.limit]) for d, q in queues.items()}
     log.info("queue: " + ", ".join(f"{d} {len(q)}" for d, q in queues.items()))
 
     out = Output(args.out, args.shard_prefix)
