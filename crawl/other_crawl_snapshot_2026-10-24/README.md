@@ -1,17 +1,27 @@
 # Canonical crawl snapshot
 
-Snapshot updated: 2026-10-24T06:07:46.458554+00:00
+Snapshot updated: 2026-10-26 (Asia/Bangkok).
 
-This is the local canonical crawl store at `D:/r2ai_data/crawl`. It contains 346 completed HTML shards (19,656 raw records; 790,617,809 compressed bytes) and a compressed DuckDB status snapshot (1,220,598 status rows, 822,785 marked ok). The latest sync repaired 3,579 staged raw records by adding 36 canonical shards and updating their DuckDB shard references.
+This is the canonical crawl store from `D:/r2ai_data/crawl`: 374 completed HTML shards, 22,446 raw records, and 862,490,180 compressed HTML bytes. The compressed DuckDB contains 1,220,598 status rows, including 825,575 marked `ok`.
 
-Decompress `status.duckdb.zst` to `status.duckdb` beside `html/`; for example, `python -c "import zstandard as z; z.ZstdDecompressor().copy_stream(open('status.duckdb.zst','rb'), open('status.duckdb','wb'))"`. `manifest.csv` lists every local shard, size, SHA-256 and record count.
+To read the snapshot, decompress `status.duckdb.zst` to `status.duckdb` beside `html/`. For example:
 
-## Status exports
+```bash
+python -c "import zstandard as z; z.ZstdDecompressor().copy_stream(open('status.duckdb.zst','rb'), open('status.duckdb','wb'))"
+```
 
-`longchau_status.csv` contains all 5,890 reviewed Long Châu odd IDs with their DuckDB status and `local_html_file_state` (`present`, `missing`, or `no_shard`). At this capture, 3,089 of these IDs were `ok` with a local canonical HTML shard; 2,801 were not. The earlier `crawl/longchau_tv_snapshot_2026-10-23` is a dated historical export; the current raw pages are in this canonical snapshot.
+`manifest.csv` lists every included shard, compressed size, SHA-256, and raw record count.
 
-`pharmacity_status.csv` contains all 5,402 Pharmacity source URLs: 5,308 beta-host `ok` and 65 public-host `ok`. It includes the original URL, final URL, status, HTTP code, attempts, timestamp, shard and local file state. The 65 public-host `ok` rows whose old shard is absent have status metadata here but no local HTML body.
+## Long Châu odd-ID crawl
 
-The DB still references 83 `ok` or `non_html` shards absent from this machine; see `missing_shards.csv`. Some older shards may be in the [team Drive crawl/html folder](https://drive.google.com/drive/folders/1ojdGNBjw2ZC0euoX4qs2EDyN6ozSxv_k). The local crawler may add more records after this point-in-time snapshot.
+`longchau_status.csv` covers all 5,890 selected IDs. **5,879 are `ok` (HTTP 200)** and each has a raw HTML record in a shard included here. **11 returned HTTP 404** on the latest retry and have no recovered raw HTML. The 2,790 newly synchronized records are in `html/shard_00449.jsonl.zst` through `html/shard_00476.jsonl.zst`. We verified every successful Long Châu ID against its shard and raw-body SHA-1: no missing, duplicated, or mismatched records.
 
-DuckDB SHA-256 after decompression: `b850390c22baa1c49d587a1ff22bc24ec1102ecb14aa49e920f68c75ce22f0a1`.
+`local_html_file_state=present` means the referenced shard is included in this snapshot. For the 11 HTTP 404 rows, 9 retain an old reference to a missing historical shard and 2 have no shard; none is counted as a successful page.
+
+## Other crawl data
+
+`pharmacity_status.csv` retains the 5,402-URL Pharmacity export: 5,373 `ok` rows, including 5,308 beta-host pages with local HTML and 65 public-host rows whose historical shard is absent.
+
+`missing_shards.csv` lists 83 historical shard references elsewhere in the DB that remain absent locally. They do not affect the 5,879 successful Long Châu pages in this snapshot. The earlier `crawl/longchau_tv_snapshot_2026-10-23` is a historical export.
+
+DuckDB SHA-256 after decompression: `c2d7cbe0f88f4d8d6548c8ed7c98ff3f859d2dd5f952a50c90586830c3d05e4b`.

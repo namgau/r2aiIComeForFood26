@@ -9,7 +9,7 @@ Code của đội cho vòng 3 R2AI 2026: truy hồi tài liệu y sinh đa ngôn
 
 ## Dữ liệu crawl đã chia sẻ trên `main`
 
-- [Snapshot crawl mới nhất](crawl/other_crawl_snapshot_2026-10-24/README.md): `status.duckdb.zst`, các HTML shard trong `html/` và `manifest.csv`.
+- [Snapshot crawl cập nhật 26/10](crawl/other_crawl_snapshot_2026-10-24/README.md): `status.duckdb.zst`, 374 HTML shard trong `html/` và `manifest.csv`. Long Châu có 5.879/5.890 ID `ok` với HTML đầy đủ; 11 URL trả 404.
 - [Trạng thái Long Châu](crawl/other_crawl_snapshot_2026-10-24/longchau_status.csv) và [trạng thái Pharmacity](crawl/other_crawl_snapshot_2026-10-24/pharmacity_status.csv): mỗi URL/ID có trạng thái và cột cho biết tệp HTML có trên máy hay không.
 - [Danh sách shard còn thiếu](crawl/other_crawl_snapshot_2026-10-24/missing_shards.csv).
 
