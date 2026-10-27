@@ -1,0 +1,42 @@
+{
+  "snapshot_date": "2026-10-27",
+  "timezone": "Asia/Bangkok",
+  "base_commit": "a9fda56f6fd78295457fb643218832fb741cd454",
+  "verified_ids": 927,
+  "new_raw_records": 677,
+  "existing_main_records": 250,
+  "new_compressed_bytes": 13566256,
+  "source_status_db_sha256": "ab905d8b7e31d89ea8a40aa2eab0a26423a133a74ce4e7a6c89c245c74638019",
+  "domains": {
+    "ask.39.net": {
+      "verified_ids": 97,
+      "new_raw_records": 97,
+      "existing_main_records": 0
+    },
+    "suckhoecongdongonline.vn": {
+      "verified_ids": 215,
+      "new_raw_records": 215,
+      "existing_main_records": 0
+    },
+    "suckhoedoisong.vn": {
+      "verified_ids": 319,
+      "new_raw_records": 182,
+      "existing_main_records": 137
+    },
+    "thanhnien.vn": {
+      "verified_ids": 296,
+      "new_raw_records": 183,
+      "existing_main_records": 113
+    }
+  },
+  "body_schema": [
+    "id",
+    "final_url",
+    "http_code",
+    "content_type",
+    "encoding",
+    "body_b64"
+  ],
+  "crawl_status_db_modified": false,
+  "coverage_note": "This snapshot covers locally available HTML. It does not establish how many IDs from the reported missing-URL group were recovered."
+}

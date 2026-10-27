@@ -1,0 +1,5 @@
+shard,domain,records,compressed_bytes,sha256
+html/ask.39.net.jsonl.zst,ask.39.net,97,360475,6ee02971c41f87e3187b5dd65f17d4ad12fba35dd2b013d674b449cf6f5fe10c
+html/suckhoecongdongonline.vn.jsonl.zst,suckhoecongdongonline.vn,215,717574,cb6f96479a84f653efbeec6d31437db50b4c6592d6b62440ffbef9b57702de66
+html/suckhoedoisong.vn.jsonl.zst,suckhoedoisong.vn,182,8372493,7105238ee204ae4a69c9d751bf784d73e0aed6373f0307be669e742bd80e2887
+html/thanhnien.vn.jsonl.zst,thanhnien.vn,183,4115714,42bb4f443eabe452e92675762494c6b20f1232530ecf0a2898cf482f29242f03

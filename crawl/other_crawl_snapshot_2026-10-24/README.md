@@ -25,3 +25,7 @@ python -c "import zstandard as z; z.ZstdDecompressor().copy_stream(open('status.
 `missing_shards.csv` lists 83 historical shard references elsewhere in the DB that remain absent locally. They do not affect the 5,879 successful Long Châu pages in this snapshot. The earlier `crawl/longchau_tv_snapshot_2026-10-23` is a historical export.
 
 DuckDB SHA-256 after decompression: `c2d7cbe0f88f4d8d6548c8ed7c98ff3f859d2dd5f952a50c90586830c3d05e4b`.
+
+## Four-domain HTML supplement (2026-10-27)
+
+[`../four_domain_html_snapshot_2026-10-27/`](../four_domain_html_snapshot_2026-10-27/) adds 677 raw HTML records for suckhoecongdongonline.vn, thanhnien.vn, suckhoedoisong.vn, and ask.39.net. Its manifest covers 927 IDs, including 250 already stored here. The supplement preserves raw bodies and includes per-record hashes and a verification script; it does not replace this historical DB snapshot.
