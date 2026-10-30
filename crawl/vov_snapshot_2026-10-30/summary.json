@@ -1,0 +1,17 @@
+{
+  "domain": "vov.vn",
+  "exported_at": "2026-10-30T15:03:22.118906+07:00",
+  "source_urls": 9784,
+  "saved_unique_ids": 9784,
+  "missing_count": 0,
+  "duplicate_ids": 0,
+  "shard_count": 537,
+  "compressed_bytes": 189258470,
+  "raw_html_bytes": 2490690345,
+  "last_success_utc": "2026-10-29T14:32:05.144447+00:00",
+  "crawler_closed": true,
+  "format": "raw-http-bytes-base64-jsonl-zstandard",
+  "scope": "vov.vn and www.vov.vn; excludes VOV2",
+  "source_db_merged": false,
+  "verification": "Every HTML decoded and SHA-1 matched to latest status"
+}

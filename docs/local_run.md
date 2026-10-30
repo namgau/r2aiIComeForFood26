@@ -43,17 +43,20 @@ Long Châu, Tâm Anh, Pharmacity và zysjonline được bỏ khỏi crawler th�
 Hai domain iiyi chỉ probe tối đa một lần/domain/24 giờ; server hồi phục mới xếp lại URL 521.
 Hết queue chưa đồng nghĩa hoàn tất 1,2 triệu URL: xem báo cáo status theo domain.
 
-VOV tách riêng. Thử một URL trước, tối đa một trang/2 giây:
+VOV dùng crawler Chrome headless riêng theo quy trình checkpoint Long Châu.
+Xem [hướng dẫn VOV](vov_local.md). Lập kế hoạch, thử một URL rồi crawl tiếp:
 
 ```powershell
 .\scripts\run_local.ps1 vov
-# Chỉ dùng sau khi probe thành công:
-.\scripts\run_local.ps1 vov --all-vov
+.\scripts\run_local.ps1 vov --probe
+.\scripts\run_local.ps1 vov --scan
 ```
 
 Dùng Chrome đã cài trên Windows. Nếu không khởi chạy được Chrome, cài browser bằng
 `.\.venv\Scripts\python.exe -m playwright install chrome`.
-Nếu probe bị chặn, cell dừng ngay, không thử hết 9.784 URL; gửi `reports/vov_browser_probe.csv` cho NT.
+Gặp chặn thì dừng ngay và lưu cooldown; không thử hết hàng đợi.
+Raw và status lưu riêng ở `D:\r2ai_data\crawl\vov`, DB nguồn chỉ được đọc.
+Chữ `captcha` trong CSS/script không còn làm bài hợp lệ bị đánh nhầm `blocked`.
 
 ## Hợp nhất home và trích full
 

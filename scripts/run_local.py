@@ -144,16 +144,17 @@ def main(argv=None):
     parser.add_argument('--data-root',default=os.environ.get('R2AI_DATA_ROOT','D:/r2ai_data'))
     parser.add_argument('--status-db',default=os.environ.get('R2AI_STATUS_DB'))
     parser.add_argument('--workers',type=int,default=32)
-    parser.add_argument('--max-urls',type=int,default=1,help='VOV probe limit; use --all-vov after a successful probe')
-    parser.add_argument('--all-vov',action='store_true')
+    parser.add_argument('--max-urls',type=int,help='VOV: cap this batch/scan')
+    parser.add_argument('--all-vov',action='store_true',help='VOV: alias for --scan')
+    parser.add_argument('--out',type=Path,help='VOV output directory (default: <data-root>/crawl/vov)')
     parser.add_argument('--home-dir',type=Path)
-    parser.add_argument('--probe',action='store_true',help='Long Chau odd: one request only after cooldown')
-    parser.add_argument('--scan',action='store_true',help='Long Chau odd: scan without a separate probe; respect cooldown')
+    parser.add_argument('--probe',action='store_true',help='Long Chau / VOV: probe one URL after cooldown')
+    parser.add_argument('--scan',action='store_true',help='Long Chau / VOV: scan the remaining queue; respect cooldown')
     parser.add_argument('--retry-blocked',action='store_true',help='Long Chau odd: include blocked IDs after cooldown; stop on the first new block')
     parser.add_argument('--skip-first-odd',type=int,default=0,
                         help='Long Chau odd: skip this many lowest odd IDs already collected elsewhere')
-    parser.add_argument('--run',action='store_true',help='Long Chau odd: collect one small batch after a successful probe')
-    parser.add_argument('--delay',type=float,default=30.0)
+    parser.add_argument('--run',action='store_true',help='Long Chau / VOV: collect one batch')
+    parser.add_argument('--delay',type=float,help='Seconds between pages (Long Chau: 30; VOV: 2)')
     parser.add_argument('--batch-size',type=int,default=50)
     parser.add_argument('--engine',choices=['httpx','crawl4ai'],default='httpx',
                         help='Long Chau odd fetch engine')
@@ -164,11 +165,22 @@ def main(argv=None):
     if args.command=='preflight':
         return preflight(args)
     root,database = paths(args)
+    if args.command=='vov':
+        import subprocess
+        command=[sys.executable,str(REPO/'crawl/vov.py'),
+                 '--status-db',str(database),'--out',str(args.out or root/'crawl/vov'),
+                 '--delay',str(args.delay if args.delay is not None else 2.0),
+                 '--batch-size',str(args.batch_size)]
+        if args.probe:command.append('--probe')
+        if args.run:command.append('--run')
+        if args.scan or args.all_vov:command.append('--scan')
+        if args.max_urls is not None:command.extend(['--limit',str(args.max_urls)])
+        return subprocess.call(command,cwd=REPO)
     if args.command=='longchau-odd':
         import subprocess
         command=[sys.executable,str(REPO/'crawl/longchau_odd.py'),
                  '--status-db',str(database),'--out',str(root/'crawl/longchau_odd'),
-                 '--delay',str(args.delay),'--batch-size',str(args.batch_size),
+                 '--delay',str(args.delay if args.delay is not None else 30.0),'--batch-size',str(args.batch_size),
                  '--engine',args.engine,'--skip-first-odd',str(args.skip_first_odd)]
         if args.probe:command.append('--probe')
         if args.run:command.append('--run')
@@ -182,6 +194,8 @@ def main(argv=None):
         (root/'crawl/STOP').touch()
         if (root/'crawl/longchau_odd').is_dir():
             (root/'crawl/longchau_odd/STOP').touch()
+        if (root/'crawl/vov').is_dir():
+            (root/'crawl/vov/STOP').touch()
         print('Stop requested; wait for the current batch/shard to be saved.')
         return 0
     check_environment()
@@ -254,10 +268,6 @@ def main(argv=None):
             ns['N_WORKERS'] = args.workers
             execute(nb,'b05d5ae1',ns)
             execute(nb,'crawl-domain-status',ns)
-        elif args.command=='vov':
-            execute(nb,'vov-browser-probe',ns)
-            result = ns['asyncio'].run(ns['crawl_vov_headless'](max_urls=None if args.all_vov else args.max_urls))
-            print(result.to_string(index=False))
         elif args.command=='merge-home':
             execute(nb,'home-merge',ns)
             ns['merge_home_crawl'](args.home_dir)

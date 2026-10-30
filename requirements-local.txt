@@ -11,4 +11,5 @@ selectolax>=0.3
 trafilatura>=1.8
 resiliparse>=0.14
 playwright>=1.40
+beautifulsoup4>=4.12
 crawl4ai==0.9.5
