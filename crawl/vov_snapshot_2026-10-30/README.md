@@ -6,7 +6,14 @@ Lần thu cuối: 21:32:05 ngày 29/10/2026 (UTC+7). Đã đóng luồng crawl b
 `STOP` ở output local. Snapshot được chia sẻ trong repo private theo yêu cầu
 bàn giao dữ liệu ngày 30/10; không công khai dữ liệu này ra ngoài nhóm.
 
-## Nhóm trưởng lấy dữ liệu
+## Mở xem dữ liệu trực tiếp — không cần chạy code
+
+**[Tải 10 ZIP chứa đủ 9.784 file HTML tại đây](html_downloads/README.md).**
+Tải ZIP, giải nén rồi mở **index.html** bằng Chrome/Edge. Bấm tiêu đề để xem
+trang HTML đã lưu. Mỗi ZIP có mục lục và 1.000 HTML (phần cuối có 784 HTML).
+Đây là bản HTML đã giải nén sẵn; không cần Python hoặc script để đọc.
+
+## Shard gốc và công cụ cho pipeline
 
 ```powershell
 git pull origin main

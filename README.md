@@ -9,7 +9,7 @@ Code của đội cho vòng 3 R2AI 2026: truy hồi tài liệu y sinh đa ngôn
 
 ## Dữ liệu crawl đã chia sẻ trên `main`
 
-- [VOV hoàn tất 30/10](crawl/vov_snapshot_2026-10-30/README.md): đủ **9.784/9.784 HTML gốc** trong 537 shard (~189 MB), kèm status/manifest/checksum và lệnh xuất từng trang HTML; luồng crawl đã đóng.
+- [Tải HTML VOV mở trực tiếp](crawl/vov_snapshot_2026-10-30/html_downloads/README.md): **10 ZIP chứa đủ 9.784 file HTML**, giải nén rồi mở `index.html`, không cần chạy code. [Shard gốc và manifest](crawl/vov_snapshot_2026-10-30/README.md).
 
 - [HTML bổ sung 4 domain ngày 27/10](crawl/four_domain_html_snapshot_2026-10-27/README.md): 677 HTML mới; manifest đủ 927 ID của Sức khỏe Cộng đồng, Thanh Niên, Sức khỏe & Đời sống và ask.39.net, gồm 250 bản đã có trong snapshot cũ.
 - [Snapshot crawl cập nhật 26/10](crawl/other_crawl_snapshot_2026-10-24/README.md): `status.duckdb.zst`, 374 HTML shard trong `html/` và `manifest.csv`. Long Châu có 5.879/5.890 ID `ok` với HTML đầy đủ; 11 URL trả 404.

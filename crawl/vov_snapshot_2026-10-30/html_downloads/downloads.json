@@ -1,0 +1,85 @@
+{
+  "html_pages": 9784,
+  "archives": [
+    {
+      "file": "VOV_HTML_01_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 703735,
+      "last_id": 704734,
+      "bytes": 36123050,
+      "sha256": "4650d717c151fa7a350405fb217e65bc85b59eb4db31007ac75723cd74661b59"
+    },
+    {
+      "file": "VOV_HTML_02_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 704735,
+      "last_id": 705734,
+      "bytes": 35506187,
+      "sha256": "460a9ba29813af79bd41a5b48a41596aeed083944babd83926d75bfa6d5a1a48"
+    },
+    {
+      "file": "VOV_HTML_03_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 705735,
+      "last_id": 706734,
+      "bytes": 35723164,
+      "sha256": "a6e3e24c01aba9d5bd35efbf01d02888d3630186ac5adeef555f4544187e4c06"
+    },
+    {
+      "file": "VOV_HTML_04_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 706735,
+      "last_id": 707734,
+      "bytes": 35510250,
+      "sha256": "cfd3019fb3e427616b8e25c370622cda74b50d86e4a7d3eb71573d9ac2c8a59c"
+    },
+    {
+      "file": "VOV_HTML_05_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 707735,
+      "last_id": 708734,
+      "bytes": 36152711,
+      "sha256": "859a564e11637a0091cd726bd6baa51685dd1490dfe072112355f76b172c2a2e"
+    },
+    {
+      "file": "VOV_HTML_06_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 708735,
+      "last_id": 709734,
+      "bytes": 35943879,
+      "sha256": "b7617d2081578867545881bff612adeac2a2ee13df6a5e4d170d34afb8c83b28"
+    },
+    {
+      "file": "VOV_HTML_07_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 709735,
+      "last_id": 710734,
+      "bytes": 35421313,
+      "sha256": "2884877c355006868e78bec3054361b54075ae867647b5eb6cecb3b72395d445"
+    },
+    {
+      "file": "VOV_HTML_08_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 710735,
+      "last_id": 711734,
+      "bytes": 35717780,
+      "sha256": "5d268b099e3e8244346d117e0c040585489f083ca344fa07583c7f39bf03f032"
+    },
+    {
+      "file": "VOV_HTML_09_of_10.zip",
+      "html_pages": 1000,
+      "first_id": 711735,
+      "last_id": 712734,
+      "bytes": 36256371,
+      "sha256": "077207020a28022df11c5371abac3bcdc1fa1d57f22901f6a831dcd28d27b99b"
+    },
+    {
+      "file": "VOV_HTML_10_of_10.zip",
+      "html_pages": 784,
+      "first_id": 712735,
+      "last_id": 713518,
+      "bytes": 28007751,
+      "sha256": "14c46eb493bc0caada10abd5dca94950c12c1454635d9bccd1b01898d8b254ff"
+    }
+  ]
+}

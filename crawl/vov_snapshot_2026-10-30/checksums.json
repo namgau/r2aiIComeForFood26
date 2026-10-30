@@ -2147,13 +2147,61 @@
     "bytes": 351104,
     "sha256": "8d5822fea5909467cd92e1007ec33fd0ac935760376a6a986fdd0aa9b6468945"
   },
+  "html_downloads/downloads.json": {
+    "bytes": 2497,
+    "sha256": "794d569f274de990a1950e288bc6d9b208fb74785b4d8515cf76f88a6bac166a"
+  },
+  "html_downloads/README.md": {
+    "bytes": 2075,
+    "sha256": "cf1f831310949ec5ec64738bb6a638926620a8e67ffe1c571d95251731f0ace3"
+  },
+  "html_downloads/VOV_HTML_01_of_10.zip": {
+    "bytes": 36123050,
+    "sha256": "4650d717c151fa7a350405fb217e65bc85b59eb4db31007ac75723cd74661b59"
+  },
+  "html_downloads/VOV_HTML_02_of_10.zip": {
+    "bytes": 35506187,
+    "sha256": "460a9ba29813af79bd41a5b48a41596aeed083944babd83926d75bfa6d5a1a48"
+  },
+  "html_downloads/VOV_HTML_03_of_10.zip": {
+    "bytes": 35723164,
+    "sha256": "a6e3e24c01aba9d5bd35efbf01d02888d3630186ac5adeef555f4544187e4c06"
+  },
+  "html_downloads/VOV_HTML_04_of_10.zip": {
+    "bytes": 35510250,
+    "sha256": "cfd3019fb3e427616b8e25c370622cda74b50d86e4a7d3eb71573d9ac2c8a59c"
+  },
+  "html_downloads/VOV_HTML_05_of_10.zip": {
+    "bytes": 36152711,
+    "sha256": "859a564e11637a0091cd726bd6baa51685dd1490dfe072112355f76b172c2a2e"
+  },
+  "html_downloads/VOV_HTML_06_of_10.zip": {
+    "bytes": 35943879,
+    "sha256": "b7617d2081578867545881bff612adeac2a2ee13df6a5e4d170d34afb8c83b28"
+  },
+  "html_downloads/VOV_HTML_07_of_10.zip": {
+    "bytes": 35421313,
+    "sha256": "2884877c355006868e78bec3054361b54075ae867647b5eb6cecb3b72395d445"
+  },
+  "html_downloads/VOV_HTML_08_of_10.zip": {
+    "bytes": 35717780,
+    "sha256": "5d268b099e3e8244346d117e0c040585489f083ca344fa07583c7f39bf03f032"
+  },
+  "html_downloads/VOV_HTML_09_of_10.zip": {
+    "bytes": 36256371,
+    "sha256": "077207020a28022df11c5371abac3bcdc1fa1d57f22901f6a831dcd28d27b99b"
+  },
+  "html_downloads/VOV_HTML_10_of_10.zip": {
+    "bytes": 28007751,
+    "sha256": "14c46eb493bc0caada10abd5dca94950c12c1454635d9bccd1b01898d8b254ff"
+  },
   "manifest.csv": {
     "bytes": 3519373,
     "sha256": "cb7a1975c6d27cdeee496fc9194e2126b78d81c9ea4499e7dd2a679a0b7568b1"
   },
   "README.md": {
-    "bytes": 2907,
-    "sha256": "2c7a6cbd453037d8187592445f15439b4e168d876fe502e38181f18b7792efd1"
+    "bytes": 3352,
+    "sha256": "924ae4520ec782bf0d4aa1c901858a2f958cdabe22a84086656e75f937cc634f"
   },
   "status.csv": {
     "bytes": 3428652,
