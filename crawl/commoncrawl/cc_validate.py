@@ -23,7 +23,7 @@ pairs_csv, cc_shard, home_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(
 out.mkdir(parents=True, exist_ok=True)
 REBUILD = "--rebuild-old" in sys.argv
 SP = Path(__file__).resolve().parent
-REPO = Path("C:/Users/Admin/OneDrive/Desktop/thi/2026/r2ai")
+REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "eval"), str(REPO / "chunking")]
 from r2ai_eval import overlap, tokenize  # noqa: E402
 from chunker import Config, chunk_doc  # noqa: E402

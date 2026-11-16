@@ -25,7 +25,7 @@ src, usable_csv, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 pattern = sys.argv[4] if len(sys.argv) > 4 else "cc_shard_*.jsonl.zst"
 (out / "docs").mkdir(parents=True, exist_ok=True)
 SP = Path(__file__).resolve().parent
-REPO = Path(os.environ.get("R2AI_REPO", "C:/Users/Admin/OneDrive/Desktop/thi/2026/r2ai"))
+REPO = Path(os.environ.get("R2AI_REPO", Path(__file__).resolve().parents[1]))
 
 cells = {}
 for part in (SP / "v26" / "03_dbee143.py").read_text(encoding="utf-8").split("# %% CELL ")[1:]:

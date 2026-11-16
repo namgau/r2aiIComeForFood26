@@ -6,7 +6,7 @@ import duckdb
 import zstandard as zstd
 
 D = "D:/r2ai_data/"
-REPO = "C:/Users/Admin/OneDrive/Desktop/thi/2026/r2ai/"
+REPO = __import__("pathlib").Path(__file__).resolve().parents[2].as_posix() + "/"
 rows = duckdb.sql(f"""select m.id, c.url from read_csv('{D}coverage_1026/missing_ids.csv') m
                       join '{D}raw/links_corpus_vi_en_zh.parquet' c using (id)
                       where m.host = 'www.120ask.com' order by m.id""").fetchall()
