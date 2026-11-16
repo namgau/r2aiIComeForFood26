@@ -214,9 +214,18 @@ class Domain:
         return False
 
 
+_JS_COOKIE = re.compile(rb'document\.cookie="(\w+)=(\w+)"[^<]*location\.reload')
+
+
 def fetch(client: httpx.Client, url: str) -> tuple[httpx.Response | None, str | None]:
     try:
-        return client.get(url, follow_redirects=True, timeout=30), None
+        resp = client.get(url, follow_redirects=True, timeout=30)
+        # laodong.vn answers a first visit with a tiny page that sets a cookie and reloads: set it and fetch again
+        m = _JS_COOKIE.search(resp.content) if len(resp.content) < 1000 else None
+        if m:
+            client.cookies.set(m.group(1).decode(), m.group(2).decode(), domain=urlparse(str(resp.url)).hostname)
+            resp = client.get(url, follow_redirects=True, timeout=30)
+        return resp, None
     except httpx.HTTPError as e:
         return None, f"{type(e).__name__}: {e}"[:200]
 

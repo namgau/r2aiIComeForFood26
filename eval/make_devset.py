@@ -121,10 +121,11 @@ def cmd_sample(args) -> None:
                 by_doc.setdefault(c["doc_id"], []).append(c)
 
     picked = []
-    for lang, quota in (("vi", args.n_vi), ("zh", args.n_zh)):
+    for lang, quota in (("vi", args.n_vi), ("zh", args.n_zh), ("en", args.n_en)):
         ids = sorted(d for d in by_doc if docs[d]["lang"] == lang)
         rng.shuffle(ids)
-        cap = max(2, round(quota * args.site_cap))
+        # English is PubMed only: one site, so no per-site cap
+        cap = quota if lang == "en" else max(2, round(quota * args.site_cap))
         per_site: Counter = Counter()
         for d in ids:
             if len([p for p in picked if p["lang"] == lang]) >= quota:
@@ -350,8 +351,9 @@ def cmd_build(args) -> None:
                          "passage_start": p["char_start"], "passage_end": p["char_end"],
                          "gold_docs": gold_docs, "gold_blocks": gold_blocks, "model": g["model"]})
 
-    # ids from 1; split by source doc so a doc never sits in both dev and test
-    for i, r in enumerate(rows, 1):
+    # ids from --id-start, so sets built separately can be merged; split by source doc so a doc never sits
+    # in both dev and test
+    for i, r in enumerate(rows, args.id_start):
         r["id"] = i
         h = int(hashlib.sha1(str(r["doc_id"]).encode()).hexdigest(), 16) % 100
         r["split"] = "test" if h < args.test_pct else "dev"
@@ -391,6 +393,7 @@ def main() -> None:
     ap.add_argument("--chunks")
     ap.add_argument("--n-vi", type=int, default=300)
     ap.add_argument("--n-zh", type=int, default=200)
+    ap.add_argument("--n-en", type=int, default=0)
     ap.add_argument("--site-cap", type=float, default=0.04, help="max share of a language quota per site")
     ap.add_argument("--min-units", type=int, default=80)
     ap.add_argument("--k", type=int, default=2, help="questions per passage")
@@ -401,6 +404,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--seed", type=int, default=20261020)
     ap.add_argument("--test-pct", type=int, default=20)
+    ap.add_argument("--id-start", type=int, default=1)
     args = ap.parse_args()
     {"sample": cmd_sample, "generate": cmd_generate, "verify": cmd_verify, "build": cmd_build}[args.cmd](args)
 
